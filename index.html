@@ -853,8 +853,11 @@ async function mistralJSON(prompt,opts={}){
 }
 
 /* ---------- Firebase ---------- */
+// Configuration Firebase du projet « Ma-cave » (identifiant public, la sécurité est assurée par les règles Firestore).
+const DEFAULT_FB={apiKey:"AIzaSyD6iZpZmdWiyOv1GtMKVbIApnBI-Q_QjXs",authDomain:"ma-cave-e3f7f.firebaseapp.com",projectId:"ma-cave-e3f7f",storageBucket:"ma-cave-e3f7f.firebasestorage.app",messagingSenderId:"750743672206",appId:"1:750743672206:web:3bcc77610745b59dd900df"};
 let fdb=null,me=null,unsubs=[],timer=0,fbCfg=null;
 try{fbCfg=JSON.parse(LS.get('fb-config')||'null')}catch(e){}
+if(!fbCfg)fbCfg=DEFAULT_FB;
 function gate(mode,msg){
   const g=$('#gate');
   if(!mode){g.style.display='none';return}
