@@ -64,12 +64,17 @@ section.view{display:none}section.view.on{display:block}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .kpi b{display:block;font:400 34px/1 "DM Serif Display",serif;color:var(--wine)}
 .kpi span{font-size:14px;color:var(--mute)}
+.kpi[data-act]{width:100%;text-align:start}
 .bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.2em;align-items:center;gap:10px;width:100%;background:none;border:0;padding:6px 0;text-align:start;font-size:15px}
 .bar i{display:block;height:14px;border-radius:7px;background:var(--soft);overflow:hidden}
 .bar i em{display:block;height:100%;border-radius:7px}
 .bar b{text-align:end}
 .row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:start}
 .row:first-of-type{border-top:0}
+.stockGroup{margin-top:18px}
+.stockGroup:first-of-type{margin-top:0}
+.stockGroup h3{font-size:20px;margin:0 0 4px}
+.stockGroup .row{min-height:44px}
 .row .t{flex:1}
 .row .t b{display:block;font-weight:600}
 .row .t small{color:var(--mute);font-size:14px}
@@ -118,10 +123,24 @@ section.view{display:none}section.view.on{display:block}
 
 <style>
 .search{width:100%;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;margin-bottom:12px}
+.listBar{display:flex;flex-wrap:wrap;align-items:end;gap:10px 12px;margin:0 0 12px}
+.listTotal{flex:1 1 180px;margin:0;font-weight:600}
+.sortField{flex:0 1 170px;margin-left:auto}
+.sortField span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.sortField select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 10px}
 </style>
 <section class="view" id="v-vins">
   <input class="search" id="q" type="search" placeholder="Chercher un vin, un domaine, une appellation…" aria-label="Chercher un vin">
   <div class="chips" id="vinChips"></div>
+  <div class="listBar">
+    <p class="listTotal" id="listTotal"></p>
+    <label class="sortField"><span>Trier par</span><select id="vSort">
+      <option value="nom">Nom</option>
+      <option value="millesime">Millésime</option>
+      <option value="urgence">Urgence à boire</option>
+      <option value="couleur">Couleur</option>
+    </select></label>
+  </div>
   <div class="card" id="list"></div>
 </section>
 
@@ -237,9 +256,11 @@ const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const COLORS={rouge:['Rouge','#8e1b33'],blanc:['Blanc','#e6d27a'],rose:['Rosé','#f0a0aa'],effervescent:['Effervescent','#efe4b0'],liquoreux:['Liquoreux','#d99a2b']};
 const LIGHT=new Set(['blanc','rose','effervescent','liquoreux']);
 const STAT={jeune:['Trop jeune, à garder','#7d8ca3'],pret:['Prêt à boire','#3f9d6a'],apogee:['À son apogée','#d9a441'],vite:['À boire vite','#e07b39'],passe:["Passé l'apogée",'#b23a3a'],inconnu:['Apogée inconnue','#9a9a9a']};
+const URGENCY={passe:0,vite:1,apogee:2,pret:3,jeune:4,inconnu:5};
+const COLOR_ORDER=Object.keys(COLORS);
 const DISHES=['Côte de bœuf','Poulet rôti','Saumon grillé','Plateau de fromages','Huîtres','Raclette','Fondant au chocolat','Pizza'];
 
-const S={wines:{},drunk:{},cfg:{rows:15,cols:5,name:'Ma cave'},view:'accueil',q:'',fStat:'',fCol:'',caveF:'',seg:'plat',ready:false,moving:null,tn:{occ:'Dîner simple',n:'2'},prop:{}};
+const S={wines:{},drunk:{},cfg:{rows:15,cols:5,name:'Ma cave'},view:'accueil',q:'',fStat:'',fCol:'',caveF:'',wineSort:'nom',seg:'plat',ready:false,moving:null,tn:{occ:'Dîner simple',n:'2'},prop:{}};
 let db=null,sample=null,canImg=false,local=false,draft=null;
 
 /* ---------- helpers ---------- */
@@ -256,6 +277,17 @@ function stat(w){
   if(b&&Y<=b)return 'vite';
   if(b&&Y>b)return 'passe';
   return 'pret';
+}
+const nameCompare=(a,b)=>(a.nom||'').localeCompare(b.nom||'','fr',{sensitivity:'base'})||String(a.id||'').localeCompare(String(b.id||''));
+function compareWines(a,b){
+  let r=0;
+  if(S.wineSort==='millesime')r=(+a.millesime||Infinity)-(+b.millesime||Infinity);
+  else if(S.wineSort==='urgence')r=(URGENCY[stat(a)]??99)-(URGENCY[stat(b)]??99);
+  else if(S.wineSort==='couleur'){
+    const ai=COLOR_ORDER.indexOf(a.couleur),bi=COLOR_ORDER.indexOf(b.couleur);
+    r=(ai<0?COLOR_ORDER.length:ai)-(bi<0?COLOR_ORDER.length:bi);
+  }
+  return r||nameCompare(a,b);
 }
 const occ=()=>{const m={};allWines().forEach(w=>(w.slots||[]).forEach(k=>m[k]=w));return m};
 const colOf=w=>COLORS[w.couleur]||['?','#9a9a9a'];
@@ -300,7 +332,7 @@ function render(){
 function rHome(){
   const ws=inStock(),n=ws.reduce((a,w)=>a+qty(w),0),cap=S.cfg.rows*S.cfg.cols,placed=Object.keys(occ()).length;
   const val=ws.reduce((a,w)=>a+(+w.prix||0)*qty(w),0);
-  $('#kpis').innerHTML=[[n,'bouteilles'],[ws.length,'vins différents'],[cap-placed,'places libres'],[val?Math.round(val).toLocaleString('fr-FR')+' €':'—','valeur d’achat']].map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+  $('#kpis').innerHTML=[[n,'bouteilles','stockList'],[ws.length,'vins différents','stockWines'],[cap-placed,'places libres','freeSlots'],[val?Math.round(val).toLocaleString('fr-FR')+' €':'—','valeur d’achat','']].map(([b,s,a])=>a?`<button type="button" class="kpi" data-act="${a}"><b>${esc(b)}</b><span>${s}</span></button>`:`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
   if(!S.ready){$('#bars').innerHTML='<div class="busy">Chargement…</div>';return}
   if(!n){
     $('#bars').innerHTML=`<div class="empty"><h2>Ta cave est vide</h2><p>Prends en photo l'étiquette de ta première bouteille : l’IA Mistral remplit la fiche, l'apogée et les accords.</p><button class="btn pri" data-act="add">Ajouter une bouteille</button></div>`;
@@ -316,6 +348,19 @@ function rHome(){
   }
   const h=Object.values(S.drunk).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,5);
   $('#hist').innerHTML=h.length?h.map(d=>`<div class="row"><span class="dot" style="background:${(COLORS[d.couleur]||['','#999'])[1]}"></span><span class="t"><b>${esc(d.nom)} ${esc(d.millesime||'')}</b><small>${esc(d.date)}${d.slot?' · case '+esc(slotName(d.slot)):''}</small></span></div>`).join(''):'<p class="empty">Aucune bouteille ouverte pour l’instant.</p>';
+}
+function stockList(){
+  const ws=inStock().sort(nameCompare),n=ws.reduce((a,w)=>a+qty(w),0);
+  const groups=ws.map(w=>{
+    const slots=(w.slots||[]).slice().sort((a,b)=>{
+      const [ar,ac]=a.split('-').map(Number),[br,bc]=b.split('-').map(Number);
+      return ar-br||ac-bc;
+    }).map(slotName);
+    const loose=Math.max(0,parseInt(w.loose,10)||0);
+    const places=[...slots,...Array(loose).fill('Hors casier')];
+    return `<section class="stockGroup"><h3>${esc(w.nom||'Sans nom')}${w.millesime?` ${esc(w.millesime)}`:''}</h3>${places.map(p=>`<div class="row"><span class="t"><b>${esc(p)}</b></span></div>`).join('')}</section>`;
+  }).join('');
+  openSheet('Bouteilles en stock',`<p class="hint" style="margin:0 0 12px">${n} bouteille${n>1?'s':''} en stock.</p>${groups||'<p class="empty">Aucune bouteille en stock.</p>'}`);
 }
 function rowHTML(w){
   const s=stat(w);
@@ -364,9 +409,11 @@ function rList(){
   const cs=[['','Toutes'],...Object.entries(COLORS).map(([k,v])=>[k,v[0]])];
   const ss=[['','Toute maturité'],...Object.entries(STAT).map(([k,v])=>[k,v[0]])];
   $('#vinChips').innerHTML=cs.map(([k,l])=>`<button class="chip ${S.fCol===k?'on':''}" data-act="fcol" data-k="${k}">${l}</button>`).join('')+ss.map(([k,l])=>`<button class="chip ${S.fStat===k?'on':''}" data-act="fstat2" data-k="${k}">${l}</button>`).join('');
+  $('#vSort').value=S.wineSort;
   const q=S.q.trim().toLowerCase();
   const ws=allWines().filter(w=>(!S.fCol||w.couleur===S.fCol)&&(!S.fStat||stat(w)===S.fStat)&&(!q||[w.nom,w.domaine,w.appellation,w.region,w.millesime,(w.cepages||[]).join(' ')].join(' ').toLowerCase().includes(q)));
-  const on=ws.filter(w=>qty(w)>0).sort((a,b)=>(a.nom||'').localeCompare(b.nom||'')),off=ws.filter(w=>!qty(w));
+  const on=ws.filter(w=>qty(w)>0).sort(compareWines),off=ws.filter(w=>!qty(w)).sort(compareWines),n=on.reduce((a,w)=>a+qty(w),0);
+  $('#listTotal').textContent=S.ready?`${on.length} vin${on.length>1?'s':''} en stock · ${n} bouteille${n>1?'s':''}`:'';
   let h=on.map(rowHTML).join('');
   if(off.length)h+=`<h3 style="font-size:20px;margin:18px 0 4px">Épuisés</h3>`+off.map(rowHTML).join('');
   $('#list').innerHTML=h||(S.ready?'<p class="empty">Aucun vin ne correspond.</p>':'<div class="busy">Chargement…</div>');
@@ -751,6 +798,9 @@ document.addEventListener('click',async e=>{
   else if(a==='add'){closeSheet();editor(null)}
   else if(a==='addAt')editor(null,k);
   else if(a==='open')detail(id);
+  else if(a==='stockList')stockList();
+  else if(a==='stockWines'){S.q='';S.fStat='';S.fCol='';$('#q').value='';go('vins')}
+  else if(a==='freeSlots'){S.caveF='';go('cave')}
   else if(a==='close')closeSheet();
   else if(a==='edit')editor(id);
   else if(a==='settings')settings();
@@ -797,6 +847,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if(S.m
 document.addEventListener('change',e=>{
   if(e.target.id==='ph'&&e.target.files[0])scan(e.target.files[0]);
   if(e.target.id==='wineSel')rWineDish();
+  if(e.target.id==='vSort'){S.wineSort=e.target.value;rList()}
   if(e.target.id==='impFile'&&e.target.files[0])readImport(e.target.files[0]);
 });
 $('#q').addEventListener('input',e=>{S.q=e.target.value;rList()});
