@@ -27,7 +27,8 @@ Pixel (Chrome, appli installée)
   ├── GitHub Pages  : héberge ce dépôt → https://yanikroger-cmd.github.io/ma-cave/
   ├── Firebase      : projet « ma-cave-e3f7f » — Auth e-mail/mot de passe + Firestore (europe-west9)
   └── Cloudflare Worker « ma-cave-ia » : https://ma-cave-ia.yanik-roger.workers.dev
-         └── API Mistral (chat/completions), clé stockée en secret côté Cloudflare
+         ├── API Mistral (chat/completions), clé stockée en secret côté Cloudflare
+         └── API Tavily (recherche web pour l'enrichissement), clé stockée en secret côté Cloudflare
 ```
 
 - **Aucun build, aucun framework, aucune dépendance npm.** Tout est dans `index.html` (HTML + CSS + JS vanilla, ~935 lignes). Garde ce principe : un seul fichier, modifiable et déployable sans outil.
@@ -84,6 +85,8 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 - Modèle par défaut : `mistral-small-2603` (modifiable dans les réglages ; doit accepter les images). Un modèle déjà mémorisé dans `localStorage` est conservé.
 - Les prompts sont dans `scan`, `estimate`, `pairDish`, `moreDish`, `tnGo`, `askG`. Ils exigent tous une réponse JSON ; les réponses passent par `clean()` / `cleanG()` avant usage. **Garde cette validation** : ne fais jamais confiance au JSON renvoyé par le modèle.
 - Le Worker vérifie `ALLOWED_ORIGIN` (= `https://yanikroger-cmd.github.io`) et `ACCESS_CODE`, puis relaie avec `MISTRAL_API_KEY`. Ne jamais mettre de clé ou de code dans le dépôt (il est **public**).
+- **Enrichissement web** : le bouton dans la fiche vin appelle `POST /enrich` sur le même relais. Le Worker recherche avec Tavily (`basic`, 5 résultats maximum), puis analyse les extraits avec `mistral-small-2603`. Il faut ajouter le secret Cloudflare `TAVILY_API_KEY` et redéployer manuellement `infra/worker.js`.
+- L'enrichissement ne propose que `domaine`, `appellation`, `region`, `pays`, `cepages`, `temperature`, `accords`, `aromes` et `garde`. Il exige nom, millésime et couleur pour limiter les confusions. Chaque proposition affiche sa confiance et ses sources HTTPS ; l'apogée est décochée par défaut. Seul « Appliquer la sélection » appelle `put('wines', id, w)`, sans jamais enregistrer les sources ni modifier le stock, le prix, les notes, la photo ou l'identité du vin.
 
 ## Conventions de code
 
