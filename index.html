@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ma cave à vin</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#FAF6F0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#191311" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#2F5D50">
+<link rel="icon" href="icon-bottle.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="description" content="Application mobile de gestion de cave à vin : plan de la cave en lignes et colonnes, fiche de chaque bouteille, lecture d'étiquette par photo, suivi de l'apogée pour savoir quand boire, et accords mets-vins dans les deux sens. Interface épurée façon carnet de dégustation, avec des tons terracotta et sable.">
+<meta name="description" content="Application mobile de gestion de cave à vin : plan de la cave en lignes et colonnes, fiche de chaque bouteille, lecture d'étiquette par photo, suivi de l'apogée pour savoir quand boire, et accords mets-vins dans les deux sens. Interface épurée façon carnet de dégustation, avec des tons vert cave et lin.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#FAF6F0,#191311);--card:light-dark(#FFFFFF,#241B18);--ink:light-dark(#352A26,#F5ECE6);--mute:light-dark(#7D6E66,#C2AFA5);--line:light-dark(#EADFD5,#3B2D28);--wine:light-dark(#A34F3D,#E49A86);--on-wine:light-dark(#FFFFFF,#191311);--band:light-dark(#FAF6F0,#191311);--gold:light-dark(#C59A45,#D8B36A);--gold-ink:light-dark(#8A5A13,#D8B36A);--soft:light-dark(#F2E9DF,#2E211D)}
+:root{color-scheme:light dark;--bg:light-dark(#F4F1E8,#101914);--card:light-dark(#FFFFFF,#18251F);--ink:light-dark(#26332D,#EDF2EC);--mute:light-dark(#5F6F65,#A8B7AE);--line:light-dark(#DDE2D7,#2B3931);--wine:light-dark(#2F5D50,#8FC7A8);--on-wine:light-dark(#FFFFFF,#101914);--band:light-dark(#F4F1E8,#101914);--gold:light-dark(#C6A15B,#D8B36A);--gold-ink:light-dark(#76551A,#D8B36A);--soft:light-dark(#E9E6DA,#1E2D26)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -188,7 +188,7 @@ nav button{position:relative;background:none;border:0;min-height:56px;display:fl
 nav button svg{width:23px;height:23px}
 nav button.on{color:var(--wine);font-weight:700}
 nav button.on::after{content:"";position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:24px;height:2px;border-radius:2px;background:var(--wine)}
-nav .add{width:54px;height:54px;min-height:0;margin:-18px auto 0;border:3px solid var(--card);border-radius:50%;background:var(--wine);color:var(--on-wine);box-shadow:0 3px 8px #352A2626}
+nav .add{width:54px;height:54px;min-height:0;margin:-18px auto 0;border:3px solid var(--card);border-radius:50%;background:var(--wine);color:var(--on-wine);box-shadow:0 3px 8px #26332D26}
 nav .add svg{width:28px;height:28px}
 </style>
 <nav>
@@ -233,7 +233,7 @@ nav .add svg{width:28px;height:28px}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:10px;box-shadow:0 8px 24px #0004}
 #toast.on{display:flex}
 #toast span{flex:1;font-size:15px}
-#toast button{min-height:44px;border:0;border-radius:6px;padding:0 16px;background:var(--gold);color:#2A1A05;font-weight:700}
+#toast button{min-height:44px;border:0;border-radius:6px;padding:0 16px;background:var(--gold);color:#26332D;font-weight:700}
 </style>
 <div id="sheet" role="dialog" aria-modal="true"><div class="in" id="sheetIn"></div></div>
 <style>
@@ -257,15 +257,17 @@ const Y=new Date().getFullYear();
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const COLORS={rouge:['Rouge','#9E4A4A'],blanc:['Blanc','#C8B64A'],rose:['Rosé','#D88E9B'],effervescent:['Effervescent','#7D8CA3'],liquoreux:['Liquoreux','#C59A45']};
+const COLORS={rouge:['Rouge','#9E4A4A'],blanc:['Blanc','#C8B64A'],rose:['Rosé','#D88E9B'],effervescent:['Effervescent','#7D8CA3'],liquoreux:['Liquoreux','#C6A15B']};
 const LIGHT=new Set(['blanc','rose','effervescent','liquoreux']);
-const STAT={jeune:['Trop jeune, à garder','light-dark(#64748B,#A7B4C8)'],pret:['Prêt à boire','light-dark(#2F6B4F,#8FC7A8)'],apogee:['À son apogée','light-dark(#8A5A13,#E0AC4F)'],vite:['À boire vite','light-dark(#A85D32,#F0A58C)'],passe:["Passé l'apogée",'light-dark(#8F3434,#E59A9A)'],inconnu:['Apogée inconnue','light-dark(#737373,#B0B0AA)']};
+const STAT={jeune:['Trop jeune, à garder','light-dark(#64748B,#A7B4C8)'],pret:['Prêt à boire','light-dark(#2F6B4F,#8FC7A8)'],apogee:['À son apogée','light-dark(#76551A,#D8B36A)'],vite:['À boire vite','light-dark(#A85D32,#F0A58C)'],passe:["Passé l'apogée",'light-dark(#8F3434,#E59A9A)'],inconnu:['Apogée inconnue','light-dark(#737373,#B0B0AA)']};
 const URGENCY={passe:0,vite:1,apogee:2,pret:3,jeune:4,inconnu:5};
 const COLOR_ORDER=Object.keys(COLORS);
 const DISHES=['Côte de bœuf','Poulet rôti','Saumon grillé','Plateau de fromages','Huîtres','Raclette','Fondant au chocolat','Pizza'];
 
 const S={wines:{},drunk:{},cfg:{rows:15,cols:5,name:'Ma cave'},view:'accueil',q:'',fStat:'',fCol:'',caveF:'',wineSort:'nom',seg:'plat',ready:false,moving:null,tn:{occ:'Dîner simple',n:'2'},prop:{}};
-let db=null,sample=null,canImg=false,local=false,draft=null;
+let db=null,sample=null,canImg=false,local=false,draft=null,installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
+window.addEventListener('appinstalled',()=>{installPrompt=null;const out=$('#installOut');if(out)out.textContent='Application installée.'});
 
 /* ---------- helpers ---------- */
 const slotName=k=>{const [r,c]=k.split('-').map(Number);return LETTERS[c]+(r+1)};
@@ -744,6 +746,16 @@ async function moreDish(id){
 }
 
 /* ---------- settings ---------- */
+async function installApp(){
+  const out=$('#installOut'),help='Sur Android, ouvre le menu ⋮ de Chrome puis touche « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
+  if(!installPrompt){out.textContent=help;return}
+  const prompt=installPrompt;installPrompt=null;
+  try{
+    prompt.prompt();
+    const choice=await prompt.userChoice;
+    out.textContent=choice.outcome==='accepted'?'Installation lancée.':'Installation annulée.';
+  }catch(e){out.textContent=help}
+}
 function settings(){
   const used=Object.keys(occ()).map(k=>k.split('-').map(Number));
   const mr=used.reduce((a,[r])=>Math.max(a,r+1),1),mc=used.reduce((a,[,c])=>Math.max(a,c+1),1);
@@ -753,6 +765,9 @@ function settings(){
     <label class="field"><span>Colonnes</span><input id="c-cols" type="number" inputmode="numeric" min="${mc}" max="12" value="${S.cfg.cols}"></label></div>
     <p class="hint">Tu ne peux pas réduire la grille en dessous des cases occupées (${mr} lignes, ${mc} colonnes).</p>
     <div class="acts"><button class="btn pri" type="submit">Enregistrer</button></div></form>
+    <h3 style="font-size:20px;margin:18px 0 6px">Application</h3>
+    <button type="button" class="btn" data-act="installApp" style="width:100%">Installer l'application</button>
+    <p class="hint" id="installOut" aria-live="polite"></p>
     <h3 style="font-size:20px;margin:18px 0 6px">IA Mistral</h3>
     <form id="aiform">
     <label class="field"><span>Adresse du relais (Cloudflare Worker)</span><input id="ai-url" type="url" inputmode="url" autocomplete="off" placeholder="https://ma-cave-ia.TON-NOM.workers.dev" value="${esc(MURL)}"></label>
@@ -809,6 +824,7 @@ document.addEventListener('click',async e=>{
   else if(a==='close')closeSheet();
   else if(a==='edit')editor(id);
   else if(a==='settings')settings();
+  else if(a==='installApp')await installApp();
   else if(a==='caveF'){S.caveF=k;render()}
   else if(a==='fstat'){S.fStat=t.dataset.s;S.fCol='';go('vins')}
   else if(a==='fstat2'){S.fStat=k;render()}
