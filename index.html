@@ -71,10 +71,11 @@ section.view{display:none}section.view.on{display:block}
 .bar b{text-align:end}
 .row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:start}
 .row:first-of-type{border-top:0}
-.stockGroup{margin-top:18px}
-.stockGroup:first-of-type{margin-top:0}
-.stockGroup h3{font-size:20px;margin:0 0 4px}
+.stockGroup{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.stockGroup:first-of-type{margin-top:0;padding-top:0;border-top:0}
 .stockGroup .row{min-height:44px}
+.stockGroup>button.row{border-bottom:1px solid var(--line)}
+.stockPlace{margin-left:58px}
 .row .t{flex:1}
 .row .t b{display:block;font-weight:600}
 .row .t small{color:var(--mute);font-size:14px}
@@ -358,7 +359,7 @@ function stockList(){
     }).map(slotName);
     const loose=Math.max(0,parseInt(w.loose,10)||0);
     const places=[...slots,...Array(loose).fill('Hors casier')];
-    return `<section class="stockGroup"><h3>${esc(w.nom||'Sans nom')}${w.millesime?` ${esc(w.millesime)}`:''}</h3>${places.map(p=>`<div class="row"><span class="t"><b>${esc(p)}</b></span></div>`).join('')}</section>`;
+    return `<section class="stockGroup">${rowHTML(w)}${places.map(p=>`<div class="row stockPlace"><span class="t"><b>${esc(p)}</b></span></div>`).join('')}</section>`;
   }).join('');
   openSheet('Bouteilles en stock',`<p class="hint" style="margin:0 0 12px">${n} bouteille${n>1?'s':''} en stock.</p>${groups||'<p class="empty">Aucune bouteille en stock.</p>'}`);
 }
