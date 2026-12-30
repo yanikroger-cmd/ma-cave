@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ma cave à vin</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#FAF6F0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#191311" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#A34F3D">
+<link rel="icon" href="icon-bottle.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="description" content="Application mobile de gestion de cave à vin : plan de la cave en lignes et colonnes, fiche de chaque bouteille, lecture d'étiquette par photo, suivi de l'apogée pour savoir quand boire, et accords mets-vins dans les deux sens. Interface épurée façon carnet de dégustation, avec des tons terracotta et sable.">
@@ -265,7 +265,9 @@ const COLOR_ORDER=Object.keys(COLORS);
 const DISHES=['Côte de bœuf','Poulet rôti','Saumon grillé','Plateau de fromages','Huîtres','Raclette','Fondant au chocolat','Pizza'];
 
 const S={wines:{},drunk:{},cfg:{rows:15,cols:5,name:'Ma cave'},view:'accueil',q:'',fStat:'',fCol:'',caveF:'',wineSort:'nom',seg:'plat',ready:false,moving:null,tn:{occ:'Dîner simple',n:'2'},prop:{}};
-let db=null,sample=null,canImg=false,local=false,draft=null;
+let db=null,sample=null,canImg=false,local=false,draft=null,installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
+window.addEventListener('appinstalled',()=>{installPrompt=null;const out=$('#installOut');if(out)out.textContent='Application installée.'});
 
 /* ---------- helpers ---------- */
 const slotName=k=>{const [r,c]=k.split('-').map(Number);return LETTERS[c]+(r+1)};
@@ -744,6 +746,16 @@ async function moreDish(id){
 }
 
 /* ---------- settings ---------- */
+async function installApp(){
+  const out=$('#installOut'),help='Sur Android, ouvre le menu ⋮ de Chrome puis touche « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
+  if(!installPrompt){out.textContent=help;return}
+  const prompt=installPrompt;installPrompt=null;
+  try{
+    prompt.prompt();
+    const choice=await prompt.userChoice;
+    out.textContent=choice.outcome==='accepted'?'Installation lancée.':'Installation annulée.';
+  }catch(e){out.textContent=help}
+}
 function settings(){
   const used=Object.keys(occ()).map(k=>k.split('-').map(Number));
   const mr=used.reduce((a,[r])=>Math.max(a,r+1),1),mc=used.reduce((a,[,c])=>Math.max(a,c+1),1);
@@ -753,6 +765,9 @@ function settings(){
     <label class="field"><span>Colonnes</span><input id="c-cols" type="number" inputmode="numeric" min="${mc}" max="12" value="${S.cfg.cols}"></label></div>
     <p class="hint">Tu ne peux pas réduire la grille en dessous des cases occupées (${mr} lignes, ${mc} colonnes).</p>
     <div class="acts"><button class="btn pri" type="submit">Enregistrer</button></div></form>
+    <h3 style="font-size:20px;margin:18px 0 6px">Application</h3>
+    <button type="button" class="btn" data-act="installApp" style="width:100%">Installer l'application</button>
+    <p class="hint" id="installOut" aria-live="polite"></p>
     <h3 style="font-size:20px;margin:18px 0 6px">IA Mistral</h3>
     <form id="aiform">
     <label class="field"><span>Adresse du relais (Cloudflare Worker)</span><input id="ai-url" type="url" inputmode="url" autocomplete="off" placeholder="https://ma-cave-ia.TON-NOM.workers.dev" value="${esc(MURL)}"></label>
@@ -809,6 +824,7 @@ document.addEventListener('click',async e=>{
   else if(a==='close')closeSheet();
   else if(a==='edit')editor(id);
   else if(a==='settings')settings();
+  else if(a==='installApp')await installApp();
   else if(a==='caveF'){S.caveF=k;render()}
   else if(a==='fstat'){S.fStat=t.dataset.s;S.fCol='';go('vins')}
   else if(a==='fstat2'){S.fStat=k;render()}

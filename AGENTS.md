@@ -39,7 +39,7 @@ Pixel (Chrome, appli installée)
 | Fichier | Rôle |
 |---|---|
 | `index.html` | L'application complète |
-| `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` | Installation comme appli (PWA). `sw.js` est volontairement minimal (pas de cache) |
+| `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `icon-bottle.svg` | Installation comme appli (PWA), icônes classique/masque Android et source SVG. `sw.js` est volontairement minimal (pas de cache) |
 | `infra/worker.js` | **Copie de référence** du code du Worker Cloudflare. Le modifier ici ne change rien en production : il faut recoller le code dans Cloudflare (Workers & Pages › ma-cave-ia › Edit code › Deploy) |
 | `infra/firestore.rules` | **Copie de référence** des règles Firestore. Même principe : à recoller dans la console Firebase (Firestore › Règles › Publier) |
 | `AGENTS.md` | Ce fichier |

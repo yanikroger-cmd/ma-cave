@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Ma cave à vin</title>
+<desc id="desc">Bouteille géométrique sable sur fond terracotta, avec capsule sombre et étincelle ocre.</desc>
+<rect width="512" height="512" fill="#A34F3D"/>
+<circle cx="256" cy="270" r="190" fill="#B65F4B"/>
+<ellipse cx="256" cy="442" rx="88" ry="14" fill="#8F4334"/>
+<rect x="176" y="150" width="160" height="280" rx="38" fill="#FAF6F0"/>
+<rect x="226" y="82" width="60" height="100" rx="10" fill="#FAF6F0"/>
+<rect x="190" y="164" width="132" height="252" rx="28" fill="#A34F3D"/>
+<rect x="238" y="94" width="36" height="88" rx="8" fill="#A34F3D"/>
+<rect x="220" y="70" width="72" height="24" rx="8" fill="#352A26"/>
+<rect x="202" y="260" width="108" height="92" rx="14" fill="#FAF6F0"/>
+<rect x="222" y="285" width="68" height="8" rx="4" fill="#A34F3D"/>
+<rect x="222" y="307" width="48" height="8" rx="4" fill="#A34F3D"/>
+<circle cx="282" cy="327" r="8" fill="#E0AC4F"/>
+<path d="M350 92 358 112 378 120 358 128 350 148 342 128 322 120 342 112Z" fill="#E0AC4F"/>
+</svg>
