@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ma cave à vin</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2F5D50">
+<meta name="theme-color" content="#245A9C">
 <link rel="icon" href="icon-bottle.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="description" content="Application mobile de gestion de cave à vin : plan de la cave en lignes et colonnes, fiche de chaque bouteille, lecture d'étiquette par photo, suivi de l'apogée pour savoir quand boire, et accords mets-vins dans les deux sens. Interface épurée façon carnet de dégustation, avec des tons vert cave et lin.">
+<meta name="description" content="Application mobile de gestion de cave à vin : plan de la cave en lignes et colonnes, fiche de chaque bouteille, lecture d'étiquette par photo, suivi de l'apogée pour savoir quand boire, et accords mets-vins dans les deux sens. Interface épurée façon carnet de dégustation, avec des tons cobalt et sable.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#F4F1E8,#101914);--card:light-dark(#FFFFFF,#18251F);--ink:light-dark(#26332D,#EDF2EC);--mute:light-dark(#5F6F65,#A8B7AE);--line:light-dark(#DDE2D7,#2B3931);--wine:light-dark(#2F5D50,#8FC7A8);--on-wine:light-dark(#FFFFFF,#101914);--band:light-dark(#F4F1E8,#101914);--gold:light-dark(#C6A15B,#D8B36A);--gold-ink:light-dark(#76551A,#D8B36A);--soft:light-dark(#E9E6DA,#1E2D26)}
+:root{color-scheme:light dark;--bg:light-dark(#F7F3EA,#0E1726);--card:light-dark(#FFFFFF,#17263A);--ink:light-dark(#1F2933,#EDF2F8);--mute:light-dark(#5B6470,#AEBBD0);--line:light-dark(#D9E0E8,#2B3B52);--wine:light-dark(#245A9C,#8FB8FF);--on-wine:light-dark(#FFFFFF,#0E1726);--band:light-dark(#F7F3EA,#0E1726);--gold:light-dark(#D8B36A,#D8B36A);--gold-ink:light-dark(#8A5A14,#D8B36A);--soft:light-dark(#ECE6DA,#1D2B40)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -188,7 +188,7 @@ nav button{position:relative;background:none;border:0;min-height:56px;display:fl
 nav button svg{width:23px;height:23px}
 nav button.on{color:var(--wine);font-weight:700}
 nav button.on::after{content:"";position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:24px;height:2px;border-radius:2px;background:var(--wine)}
-nav .add{width:54px;height:54px;min-height:0;margin:-18px auto 0;border:3px solid var(--card);border-radius:50%;background:var(--wine);color:var(--on-wine);box-shadow:0 3px 8px #26332D26}
+nav .add{width:54px;height:54px;min-height:0;margin:-18px auto 0;border:3px solid var(--card);border-radius:50%;background:var(--wine);color:var(--on-wine);box-shadow:0 3px 8px #1F293326}
 nav .add svg{width:28px;height:28px}
 </style>
 <nav>
@@ -233,7 +233,7 @@ nav .add svg{width:28px;height:28px}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:10px;box-shadow:0 8px 24px #0004}
 #toast.on{display:flex}
 #toast span{flex:1;font-size:15px}
-#toast button{min-height:44px;border:0;border-radius:6px;padding:0 16px;background:var(--gold);color:#26332D;font-weight:700}
+#toast button{min-height:44px;border:0;border-radius:6px;padding:0 16px;background:var(--gold);color:light-dark(#1F2933,#0E1726);font-weight:700}
 </style>
 <div id="sheet" role="dialog" aria-modal="true"><div class="in" id="sheetIn"></div></div>
 <style>
@@ -259,7 +259,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const COLORS={rouge:['Rouge','#9E4A4A'],blanc:['Blanc','#C8B64A'],rose:['Rosé','#D88E9B'],effervescent:['Effervescent','#7D8CA3'],liquoreux:['Liquoreux','#C6A15B']};
 const LIGHT=new Set(['blanc','rose','effervescent','liquoreux']);
-const STAT={jeune:['Trop jeune, à garder','light-dark(#64748B,#A7B4C8)'],pret:['Prêt à boire','light-dark(#2F6B4F,#8FC7A8)'],apogee:['À son apogée','light-dark(#76551A,#D8B36A)'],vite:['À boire vite','light-dark(#A85D32,#F0A58C)'],passe:["Passé l'apogée",'light-dark(#8F3434,#E59A9A)'],inconnu:['Apogée inconnue','light-dark(#737373,#B0B0AA)']};
+const STAT={jeune:['Trop jeune, à garder','light-dark(#4B5D70,#A7B4C8)'],pret:['Prêt à boire','light-dark(#2F6B4F,#8FC7A8)'],apogee:['À son apogée','light-dark(#8A5A14,#D8B36A)'],vite:['À boire vite','light-dark(#8F4A2A,#F0A58C)'],passe:["Passé l'apogée",'light-dark(#8F3434,#E59A9A)'],inconnu:['Apogée inconnue','light-dark(#5F5F5F,#B0B0AA)']};
 const URGENCY={passe:0,vite:1,apogee:2,pret:3,jeune:4,inconnu:5};
 const COLOR_ORDER=Object.keys(COLORS);
 const DISHES=['Côte de bœuf','Poulet rôti','Saumon grillé','Plateau de fromages','Huîtres','Raclette','Fondant au chocolat','Pizza'];
@@ -688,7 +688,18 @@ function clean(d){
     garde:{debut:yr(d.garde?.debut),apogeeDebut:yr(d.garde?.apogeeDebut),apogeeFin:yr(d.garde?.apogeeFin),fin:yr(d.garde?.fin)},
     temperature:s(d.temperature),aromes:s(d.aromes),confiance:s(d.confiance),remarque:s(d.remarque)};
 }
-function aiMsg(e){return e?.code==='rate_limited'?'Limite de requêtes Mistral atteinte, réessaie dans une minute.':e?.code==='not_granted'?'Accès à Mistral refusé : vérifie le code d’accès du relais (ou la clé Mistral dans Cloudflare).':'Mistral n’a pas pu répondre ('+(e?.message||'erreur')+').'}
+function aiMsg(e){
+  const detail=String(e?.message||'');
+  if(e?.code==='rate_limited')return 'Limite de requêtes Mistral atteinte, réessaie dans une minute.';
+  if(e?.code==='relay_code')return 'Code d’accès du relais incorrect : vérifie ACCESS_CODE dans Cloudflare.';
+  if(e?.code==='origin')return 'Site non autorisé : vérifie ALLOWED_ORIGIN dans Cloudflare avec https://yanikroger-cmd.github.io.';
+  if(e?.code==='mistral_auth')return 'Accès refusé par Mistral : vérifie MISTRAL_API_KEY et les droits du compte'+(e?.status?' (HTTP '+e.status+')':'')+'.';
+  if(e?.code==='method')return 'Méthode non autorisée : utilise le bouton Tester l’IA de l’appli, pas l’ouverture directe de l’adresse dans Chrome.';
+  if(e?.code==='model')return 'Modèle ou requête refusé : vérifie l’identifiant Mistral et sa disponibilité'+(detail?' ('+detail+')':'')+'.';
+  if(e?.code==='not_granted')return 'IA non configurée : indique l’adresse du relais et le code d’accès.';
+  if(e?.code==='network')return 'Relais injoignable : vérifie l’adresse, ta connexion et les autorisations CORS.';
+  return 'Mistral n’a pas pu répondre ('+(detail||'erreur')+').';
+}
 function aiErr(e,out){
   const m=aiMsg(e);
   if(out)out.innerHTML=`<p class="warn">${esc(m)}</p>`;
@@ -773,14 +784,30 @@ function settings(){
     <label class="field"><span>Adresse du relais (Cloudflare Worker)</span><input id="ai-url" type="url" inputmode="url" autocomplete="off" placeholder="https://ma-cave-ia.TON-NOM.workers.dev" value="${esc(MURL)}"></label>
     <label class="field"><span>Code d'accès du relais ${MCODE?'(enregistré, laisse vide pour le garder)':''}</span><input id="ai-code" type="password" autocomplete="off" placeholder="${MCODE?'••••••••':'Le code choisi dans Cloudflare'}"></label>
     <label class="field"><span>Modèle Mistral (doit lire les images)</span><input id="ai-model" value="${esc(MMODEL)}"></label>
-    <div class="acts"><button class="btn pri" type="submit">Enregistrer l'IA</button>${MURL&&MCODE?'<button class="btn" type="button" data-act="aiTest">Tester</button><button class="btn" type="button" data-act="aiForget">Oublier</button>':''}</div>
-    <p class="hint" id="aiOut2"></p></form>
+    <p class="hint">Modèle recommandé : mistral-small-2603. Le test utilise les valeurs affichées sans les enregistrer.</p>
+    <div class="acts"><button class="btn pri" type="submit">Enregistrer l'IA</button><button class="btn" type="button" data-act="aiTest">Tester l’IA</button>${MCODE?'<button class="btn" type="button" data-act="aiForget">Oublier</button>':''}</div>
+    <p class="hint" id="aiOut2" aria-live="polite"></p></form>
     <h3 style="font-size:20px;margin:18px 0 6px">Sauvegarde</h3>
     <p class="hint">Ta cave est enregistrée dans ta base Firebase et synchronisée sur tous tes appareils connectés. Garde quand même une sauvegarde de temps en temps.</p>
     <div class="acts"><button class="btn" data-act="exportJson">Télécharger la sauvegarde</button><button class="btn" data-act="copy">Copier (JSON)</button><button class="btn" data-act="importAsk">Importer une sauvegarde</button></div><p class="hint" id="cpOut"></p>
     <h3 style="font-size:20px;margin:18px 0 6px">Compte</h3>
     <p class="hint">Connecté : ${esc(firebase.auth().currentUser?.email||'')}</p>
     <div class="acts"><button class="btn" data-act="logout">Se déconnecter</button><button class="btn" data-act="resetCfg">Changer de projet Firebase</button></div>`);
+}
+
+async function testAI(button){
+  const out=$('#aiOut2');if(!out)return;
+  const url=$('#ai-url')?.value.trim().replace(/\/+$/,'')||'';
+  const code=$('#ai-code')?.value.trim()||MCODE;
+  const model=$('#ai-model')?.value.trim()||'mistral-small-2603';
+  if(!url||!code){out.textContent='Indique l’adresse du relais et le code d’accès, puis touche Tester l’IA.';return}
+  if(!/^https:\/\//.test(url)){out.textContent='L’adresse du relais doit commencer par https://';return}
+  if(button)button.disabled=true;
+  out.textContent='Test en cours avec '+model+'…';
+  try{
+    const r=await mistralJSON('Réponds uniquement en JSON : {"ok":true}',{url,code,model});
+    out.textContent=r&&r.ok===true?'Connexion réussie avec '+model+'. Le relais et le modèle répondent.':'Réponse inattendue : '+String(JSON.stringify(r)||'réponse vide').slice(0,120);
+  }catch(e){out.textContent=aiMsg(e)}finally{if(button)button.disabled=false}
 }
 
 /* ---------- import / export ---------- */
@@ -857,7 +884,7 @@ document.addEventListener('click',async e=>{
   else if(a==='logout'){closeSheet();await firebase.auth().signOut()}
   else if(a==='resetCfg'){LS.set('fb-config',null);location.reload()}
   else if(a==='aiForget'){MCODE='';LS.set('mistral-code',null);setAI();closeSheet();render();toast('Code d’accès oublié sur ce téléphone.')}
-  else if(a==='aiTest'){const o=$('#aiOut2');o.textContent='Test en cours…';try{const r=await mistralJSON('Réponds uniquement en JSON : {"ok":true,"modele":"ton nom de modèle"}');o.textContent=r&&r.ok?'Connexion à Mistral réussie.':'Réponse inattendue : '+JSON.stringify(r).slice(0,120)}catch(err){o.textContent=aiMsg(err)}}
+  else if(a==='aiTest')await testAI(t);
   else if(a==='saveCfg')saveCfg();
   else if(a==='login'||a==='signup')auth(a);
   else if(a==='resetPw')resetPw();
@@ -886,12 +913,12 @@ document.addEventListener('submit',async e=>{
     if(!draft.slots.length&&!draft.loose)draft.loose=1;
     const w=draft;await safe(()=>put('wines',w.id,w));closeSheet();
   }else if(e.target.id==='aiform'){
-    const u=$('#ai-url').value.trim().replace(/\/+$/,''),k=$('#ai-code').value.trim(),m=$('#ai-model').value.trim()||'mistral-medium-latest';
+    const u=$('#ai-url').value.trim().replace(/\/+$/,''),k=$('#ai-code').value.trim(),m=$('#ai-model').value.trim()||'mistral-small-2603';
     if(u&&!/^https:\/\//.test(u)){$('#aiOut2').textContent='L’adresse du relais doit commencer par https://';return}
     MURL=u;LS.set('mistral-url',u||null);if(k){MCODE=k;LS.set('mistral-code',k)}
     MMODEL=m;LS.set('mistral-model',m);setAI();render();settings();
-    $('#ai-url').scrollIntoView({block:'center'});
-    $('#aiOut2').textContent=MURL&&MCODE?'IA enregistrée. Touche « Tester » pour vérifier.':'Indique l’adresse du relais et le code d’accès.';
+    $('#aiOut2').textContent=MURL&&MCODE?'IA enregistrée. Touche « Tester l’IA » pour vérifier.':'Indique l’adresse du relais et le code d’accès.';
+    $('#aiOut2').scrollIntoView({block:'center'});
   }else if(e.target.id==='gform'){
     auth('login');
   }else if(e.target.id==='cform'){
@@ -905,19 +932,31 @@ window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 
 /* ---------- Mistral ---------- */
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
-let MURL=LS.get('mistral-url')||'',MCODE=LS.get('mistral-code')||'',MMODEL=LS.get('mistral-model')||'mistral-medium-latest';
+let MURL=LS.get('mistral-url')||'',MCODE=LS.get('mistral-code')||'',MMODEL=LS.get('mistral-model')||'mistral-small-2603';
 function setAI(){const on=!!(MURL&&MCODE);sample=on?{json:mistralJSON}:null;canImg=on}
 const toDataURL=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});
 async function mistralJSON(prompt,opts={}){
-  if(!MURL||!MCODE)throw {code:'not_granted',message:'IA non configurée'};
+  const url=opts.url||MURL,code=opts.code||MCODE,model=opts.model||MMODEL;
+  if(!url||!code)throw {code:'not_granted',message:'IA non configurée'};
   const content=[{type:'text',text:prompt}];
   for(const b of (opts.images||[]))content.push({type:'image_url',image_url:await toDataURL(b)});
   let res;
-  try{res=await fetch(MURL,{method:'POST',headers:{'Content-Type':'application/json','X-Cave-Code':MCODE},
-    body:JSON.stringify({model:MMODEL,messages:[{role:'user',content}],response_format:{type:'json_object'},temperature:0.2})})}
+  try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Cave-Code':code},
+    body:JSON.stringify({model,messages:[{role:'user',content}],response_format:{type:'json_object'},temperature:0.2})})}
   catch(e){throw {code:'network',message:'relais injoignable : vérifie l’adresse et ta connexion'}}
-  if(!res.ok){let t='';try{t=(await res.json())?.message||''}catch(e){}
-    throw {code:res.status===429?'rate_limited':res.status===401||res.status===403?'not_granted':'error',message:'HTTP '+res.status+(t?' – '+String(t).slice(0,140):'')}}
+  if(!res.ok){
+    let t='';
+    try{const d=await res.json();t=d?.message||d?.error?.message||(typeof d?.error==='string'?d.error:'')||''}catch(e){}
+    const detail=String(t).slice(0,160),status=res.status;
+    let errorCode='error';
+    if(status===429)errorCode='rate_limited';
+    else if(status===401&&/code d'accès/i.test(detail))errorCode='relay_code';
+    else if(status===403&&/site non autorisé/i.test(detail))errorCode='origin';
+    else if(status===401||status===403)errorCode='mistral_auth';
+    else if(status===405)errorCode='method';
+    else if(status===400||status===404)errorCode='model';
+    throw {code:errorCode,status,message:'HTTP '+status+(detail?' – '+detail:'')};
+  }
   const d=await res.json();let txt=d?.choices?.[0]?.message?.content;
   if(Array.isArray(txt))txt=txt.map(x=>x.text||'').join('');
   txt=String(txt||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```$/,'');
