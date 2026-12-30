@@ -91,7 +91,7 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 - **Toute valeur issue des données ou de l'IA passe par `esc()`** avant d'entrer dans du HTML.
 - Interface en **français**, tutoiement, termes simples. Pas d'`alert/confirm/prompt` : utiliser les feuilles (`openSheet`) et le bandeau (`toast`, avec bouton Annuler si l'action est réversible).
 - Clics gérés par délégation : attribut `data-act="…"` + branche dans le gestionnaire `click` global.
-- Design : carnet de dégustation épuré, terracotta `#A34F3D` / ocre `#C59A45`, Newsreader (titres) + IBM Plex Sans (textes) ; thème clair et sombre via `light-dark()` ; cibles tactiles ≥ 44 px ; tout doit tenir sur un écran de 360 px.
+- Design : carnet de dégustation épuré, vert cave `#2F5D50` / laiton `#C6A15B` sur fond lin `#F4F1E8`, Newsreader (titres) + IBM Plex Sans (textes) ; thème clair et sombre via `light-dark()` ; cibles tactiles ≥ 44 px ; tout doit tenir sur un écran de 360 px.
 - Écritures : `put(col, id, data)` / `del(col, id)` (chemins relatifs à l'utilisateur), toujours via `safe()` pour afficher les erreurs.
 
 ## Comment tester une modification
