@@ -81,7 +81,7 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 
 - L'appli n'appelle **jamais** api.mistral.ai directement (bloqué par CORS, et la clé ne doit pas être côté client). Elle appelle le Worker avec l'en-tête **`X-Cave-Code`** (code d'accès saisi dans les réglages, gardé en `localStorage`).
 - Fonction centrale : `mistralJSON(prompt, {images})` → envoie `{model, messages, response_format:{type:"json_object"}, temperature:0.2}` et renvoie l'objet JSON parsé. Les images sont passées en data URL (`image_url`).
-- Modèle par défaut : `mistral-medium-latest` (modifiable dans les réglages ; doit accepter les images).
+- Modèle par défaut : `mistral-small-2603` (modifiable dans les réglages ; doit accepter les images). Un modèle déjà mémorisé dans `localStorage` est conservé.
 - Les prompts sont dans `scan`, `estimate`, `pairDish`, `moreDish`, `tnGo`, `askG`. Ils exigent tous une réponse JSON ; les réponses passent par `clean()` / `cleanG()` avant usage. **Garde cette validation** : ne fais jamais confiance au JSON renvoyé par le modèle.
 - Le Worker vérifie `ALLOWED_ORIGIN` (= `https://yanikroger-cmd.github.io`) et `ACCESS_CODE`, puis relaie avec `MISTRAL_API_KEY`. Ne jamais mettre de clé ou de code dans le dépôt (il est **public**).
 
@@ -91,7 +91,7 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 - **Toute valeur issue des données ou de l'IA passe par `esc()`** avant d'entrer dans du HTML.
 - Interface en **français**, tutoiement, termes simples. Pas d'`alert/confirm/prompt` : utiliser les feuilles (`openSheet`) et le bandeau (`toast`, avec bouton Annuler si l'action est réversible).
 - Clics gérés par délégation : attribut `data-act="…"` + branche dans le gestionnaire `click` global.
-- Design : carnet de dégustation épuré, vert cave `#2F5D50` / laiton `#C6A15B` sur fond lin `#F4F1E8`, Newsreader (titres) + IBM Plex Sans (textes) ; thème clair et sombre via `light-dark()` ; cibles tactiles ≥ 44 px ; tout doit tenir sur un écran de 360 px.
+- Design : carnet de dégustation épuré, cobalt `#245A9C` sur fond sable `#F7F3EA`, accents `#8A5A14`, Newsreader (titres) + IBM Plex Sans (textes) ; thème clair et sombre via `light-dark()` ; cibles tactiles ≥ 44 px ; tout doit tenir sur un écran de 360 px.
 - Écritures : `put(col, id, data)` / `del(col, id)` (chemins relatifs à l'utilisateur), toujours via `safe()` pour afficher les erreurs.
 
 ## Comment tester une modification
