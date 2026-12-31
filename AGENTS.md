@@ -87,6 +87,8 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 - Le Worker vérifie `ALLOWED_ORIGIN` (= `https://yanikroger-cmd.github.io`) et `ACCESS_CODE`, puis relaie avec `MISTRAL_API_KEY`. Ne jamais mettre de clé ou de code dans le dépôt (il est **public**).
 - **Enrichissement web** : le bouton dans la fiche vin appelle `POST /enrich` sur le même relais. Le Worker recherche avec Tavily (`basic`, 5 résultats maximum), puis analyse les extraits avec `mistral-small-2603`. Il faut ajouter le secret Cloudflare `TAVILY_API_KEY` et redéployer manuellement `infra/worker.js`.
 - L'enrichissement ne propose que `domaine`, `appellation`, `region`, `pays`, `cepages`, `temperature`, `accords`, `aromes` et `garde`. Il exige nom, millésime et couleur pour limiter les confusions. Chaque proposition affiche sa confiance et ses sources HTTPS ; l'apogée est décochée par défaut. Seul « Appliquer la sélection » appelle `put('wines', id, w)`, sans jamais enregistrer les sources ni modifier le stock, le prix, les notes, la photo ou l'identité du vin.
+- **Validation stricte de l'apogée web** : une même source doit contenir les éléments distinctifs du nom, le millésime, la couleur et chaque année proposée. Sinon l'apogée est ignorée avec une explication. Une fenêtre globale de consommation est toujours limitée à une confiance faible.
+- Les boutons distinguent « Vérifier la fiche sur le web » (sources) et « Estimer l'apogée avec Mistral » (sans web). Après une écriture confirmée, l'état local du vin est actualisé puis `detail(id)` est rouvert pour recalculer le statut et le graphique coloré.
 
 ## Conventions de code
 
