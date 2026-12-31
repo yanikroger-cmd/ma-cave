@@ -215,10 +215,40 @@ nav .add svg{width:28px;height:28px}
 .cols4 .field span{font-size:13px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .acts .btn{flex:1 1 140px}
-.tl{margin:10px 0 4px}
-.tl .track{position:relative;display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--soft)}
-.tl .now{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:2px}
-.tl .yrs{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+.apogeeCard{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px;margin:14px 0}
+.apogeeCard h3{font-size:24px;margin-bottom:14px}
+.apogeeStatus{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid color-mix(in srgb,var(--status) 35%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--status) 12%,transparent);margin-bottom:16px}
+.apogeeStatus>.dot{background:var(--status);margin-top:7px}
+.apogeeStatus strong{color:var(--status);font-size:17px}
+.apogeeStatus p{margin:3px 0 0;color:var(--mute);font-size:14px;line-height:1.35}
+.apogeeTimeline{position:relative;padding-top:72px;margin:4px 0 14px}
+.apogeeTrack{display:flex;height:46px;border-radius:12px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
+.apogeeTrack>span{display:grid;place-items:center;min-width:0;overflow:hidden;color:light-dark(#FFFFFF,#0E1726);font-size:11px;font-weight:700;white-space:nowrap}
+.apogeeToday{position:absolute;top:0;height:72px;width:0;z-index:2;color:var(--wine)}
+.apogeeToday>span{position:absolute;top:0;left:50%;transform:translateX(-50%);display:block;padding:4px 7px;border:1px solid var(--wine);border-radius:7px;background:var(--card);white-space:nowrap;text-align:center;box-shadow:0 2px 6px #0002}
+.apogeeToday b,.apogeeToday small{display:block;font-size:11px;line-height:1.25}
+.apogeeToday small{color:var(--mute);font-size:10px}
+.apogeeToday.start>span{left:0;transform:none}
+.apogeeToday.end>span{left:auto;right:0;transform:none}
+.apogeeToday i{position:absolute;top:50px;bottom:0;left:-1px;border-left:3px solid var(--wine)}
+.apogeeToday i::after{content:"";position:absolute;left:-5px;bottom:-1px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--wine)}
+.apogeeBounds{display:flex;justify-content:space-between;gap:12px;margin-top:7px;color:var(--mute);font-size:12px}
+.apogeeBounds>span:last-child{text-align:right}
+.apogeeBounds small{display:block;color:var(--ink);font-size:13px;font-weight:600}
+.apogeeLegend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.apogeeLegend.count-1{grid-template-columns:1fr}
+.apogeeLegend.count-3>.apogeePhase:last-child{grid-column:1/-1}
+.apogeePhase{min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.apogeePhase.current{border:2px solid var(--phase);padding:9px}
+.apogeePhaseTitle{display:flex;align-items:center;gap:6px}
+.apogeePhaseTitle .dot{background:var(--phase)}
+.apogeePhaseTitle strong{font-size:14px}
+.apogeePhase>b{display:block;margin-top:5px;color:var(--phase);font-size:13px}
+.apogeePhase p{margin:5px 0 0;color:var(--mute);font-size:12px;line-height:1.35}
+.apogeePhase>small{display:flex;align-items:center;gap:5px;margin-top:7px;color:var(--phase);font-size:11px;font-weight:600}
+.apogeePhase>small .dot{width:6px;height:6px;background:var(--phase)}
+.apogeeNote{margin:12px 2px 0;color:var(--mute);font-size:12px;line-height:1.4}
+@media(max-width:370px){.apogeeCard{padding:12px}.apogeePhase{padding:8px}.apogeePhase.current{padding:7px}.apogeePhaseTitle strong{font-size:13px}.apogeeTrack>span{font-size:10px}}
 .kv{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 10px;font-size:15px;margin:12px 0}
 .kv dt{color:var(--mute)}.kv dd{margin:0}
 .busy{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mute);padding:8px 0}
@@ -456,20 +486,54 @@ function openSheet(title,body){hideToast();
 }
 function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';draft=null;webProposal=null}
 
+function apogeeYear(value){
+  const n=Number(value);return Number.isInteger(n)&&n>1900&&n<2200?n:null;
+}
+function apogeeModel(w){
+  const g=w.garde||{},vintage=apogeeYear(w.millesime),debut=apogeeYear(g.debut),fin=apogeeYear(g.fin);
+  const start=vintage||debut,p1=apogeeYear(g.apogeeDebut)||debut,p2=apogeeYear(g.apogeeFin)||fin;
+  if(!start||!debut||!fin||start>debut||debut>p1||p1>p2||p2>fin||start>=fin)return null;
+  const defs=[
+    {key:'jeune',label:'Trop jeune',short:'Jeune',from:start,to:debut,desc:'À garder : le vin n’est pas encore prêt.'},
+    {key:'pret',label:'Prêt à boire',short:'Prêt',from:debut,to:p1,desc:'Bon maintenant, encore perfectible.'},
+    {key:'apogee',label:'Apogée',short:'Apogée',from:p1,to:p2,desc:'Le meilleur équilibre estimé.'},
+    {key:'declin',label:'Déclin',short:'Déclin',from:p2,to:fin,desc:'Après le sommet : boire sans attendre.'}
+  ];
+  const segments=defs.filter(s=>s.to>s.from).map(s=>({...s,color:s.key==='declin'?STAT.vite[1]:STAT[s.key][1],pct:(s.to-s.from)/(fin-start)*100}));
+  if(!segments.length)return null;
+  const rawToday=(Y-start)/(fin-start)*100;
+  return {start,debut,p1,p2,fin,vintage:!!vintage,segments,todayPct:Math.max(0,Math.min(100,rawToday)),outside:Y<start||Y>fin};
+}
+function apogeeStatus(w,m){
+  const s=m?stat(w):'inconnu',g=w.garde||{};
+  const debut=m?m.debut:(+g.debut||'?'),p1=m?m.p1:(+g.apogeeDebut||debut),p2=m?m.p2:(+g.apogeeFin||+g.fin||'?'),fin=m?m.fin:(+g.fin||'?');
+  const copies={
+    jeune:['Trop jeune, à garder',`À garder jusqu’en ${debut}. Le vin n’est pas encore prêt.`],
+    pret:['Prêt à boire',`Bon maintenant, mais encore perfectible jusqu’en ${p1}.`],
+    apogee:['À son apogée',`Le meilleur équilibre estimé, jusqu’en ${p2}.`],
+    vite:['En déclin',`L’apogée est dépassée. À boire sans attendre, au plus tard en ${fin}.`],
+    passe:['Passé',`La fenêtre conseillée s’est terminée en ${fin}.`],
+    inconnu:['Dates à vérifier','Renseigne des années dans le bon ordre pour afficher la frise.']
+  };
+  return {s,label:copies[s][0],text:copies[s][1]};
+}
+function apogeeCard(w){
+  const m=apogeeModel(w),st=apogeeStatus(w,m),current=st.s==='vite'?'declin':st.s;
+  const head=`<section class="apogeeCard" aria-label="Quand boire cette bouteille ?"><h3>Quand boire cette bouteille ?</h3><div class="apogeeStatus" style="--status:${STAT[st.s][1]}"><span class="dot"></span><div><strong>${esc(st.label)}</strong><p>${esc(st.text)}</p></div></div>`;
+  if(!m)return head+'<p class="warn">Dates insuffisantes ou incohérentes : touche « Modifier » pour les vérifier. Aucun graphique n’est affiché.</p></section>';
+  const summary=m.segments.map(s=>`${s.label} ${s.from}–${s.to}`).join(', ');
+  const markerClass=`${m.todayPct<20?'start':m.todayPct>80?'end':''} ${m.outside?'outside':''}`;
+  const track=`<div class="apogeeTimeline"><div class="apogeeToday ${markerClass}" style="left:${m.todayPct}%"><span><b>Aujourd’hui${m.outside?' · hors fenêtre':''}</b><small>${esc(today().split('-').reverse().join('/'))}</small></span><i></i></div><div class="apogeeTrack" role="img" aria-label="${esc(`Frise de ${m.start} à ${m.fin} : ${summary}`)}">${m.segments.map(s=>`<span style="width:${s.pct}%;background:${s.color}" title="${esc(s.label+' '+s.from+'–'+s.to)}">${s.pct>=12?esc(s.short):''}</span>`).join('')}</div><div class="apogeeBounds"><span>${m.vintage?'Millésime':'Début de garde'}<small>${m.start}</small></span><span>Fin de garde<small>${m.fin}</small></span></div></div>`;
+  const legend=`<div class="apogeeLegend count-${m.segments.length}">${m.segments.map(s=>`<div class="apogeePhase ${current===s.key?'current':''}" style="--phase:${s.color}"><div class="apogeePhaseTitle"><span class="dot"></span><strong>${esc(s.label)}</strong></div><b>${s.from} – ${s.to}</b><p>${esc(s.desc)}</p>${current===s.key?`<small><span class="dot"></span>Aujourd’hui, en ${Y}</small>`:''}</div>`).join('')}</div>`;
+  return head+track+legend+'<p class="apogeeNote">Fenêtre indicative : l’état réel dépend aussi de la conservation et de tes goûts.</p></section>';
+}
+
 function detail(id){
   const w=S.wines[id];if(!w)return;
-  const s=stat(w),g=w.garde||{};
-  let tl='';
-  const a=+g.debut,b=+g.fin;
-  if(a&&b&&b>=a){
-    const lo=Math.min(a,+w.millesime||a,Y)-1,hi=Math.max(b,Y)+1,sp=hi-lo,p1=+g.apogeeDebut||a,p2=+g.apogeeFin||b;
-    const seg=[[lo,a,'transparent'],[a,p1,STAT.pret[1]],[p1,p2,STAT.apogee[1]],[p2,b,STAT.vite[1]],[b,hi,'transparent']];
-    tl=`<div class="tl"><div class="track">${seg.map(([x,y,c])=>`<span style="width:${Math.max(0,(y-x)/sp*100)}%;background:${c}"></span>`).join('')}<span class="now" style="left:${(Y-lo)/sp*100}%" title="${Y}"></span></div><div class="yrs"><span>${a}</span><span>apogée ${p1}–${p2}</span><span>${b}</span></div></div>`;
-  }
   const sl=(w.slots||[]).slice().sort();
   openSheet(w.nom||'Sans nom',`
-    <div class="photo">${w.photo?`<img src="${esc(w.photo)}" alt="Étiquette">`:''}<div><p style="margin:0 0 8px">${sub(w)}</p>${pill(s)}</div></div>
-    ${tl}
+    <div class="photo">${w.photo?`<img src="${esc(w.photo)}" alt="Étiquette">`:''}<div><p style="margin:0 0 8px">${sub(w)}</p></div></div>
+    ${apogeeCard(w)}
     <dl class="kv">
       <dt>Couleur</dt><dd>${esc(colOf(w)[0])}</dd>
       ${w.region||w.pays?`<dt>Région</dt><dd>${esc([w.region,w.pays].filter(Boolean).join(', '))}</dd>`:''}
