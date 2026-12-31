@@ -351,7 +351,7 @@ function rHome(){
   }else{
     const cnt={};ws.forEach(w=>{const s=stat(w);cnt[s]=(cnt[s]||0)+qty(w)});
     const mx=Math.max(...Object.values(cnt));
-    $('#recheck').innerHTML=sample?'<button class="btn" style="width:100%;margin-top:12px" data-act="recheckAll">Revérifier l’apogée de toute la cave</button>':'';
+    $('#recheck').innerHTML=sample?'<button class="btn" style="width:100%;margin-top:12px" data-act="recheckAll">Estimer l’apogée de toute la cave avec Mistral</button>':'';
     $('#bars').innerHTML=Object.keys(STAT).filter(s=>cnt[s]).map(s=>`<button class="bar" data-act="fstat" data-s="${s}"><span>${STAT[s][0]}</span><i><em style="width:${cnt[s]/mx*100}%;background:${STAT[s][1]}"></em></i><b>${cnt[s]}</b></button>`).join('');
     const ord={passe:0,vite:1,apogee:2};
     const pr=ws.filter(w=>stat(w) in ord).sort((a,b)=>ord[stat(a)]-ord[stat(b)]||((+a.garde?.fin||9999)-(+b.garde?.fin||9999))).slice(0,6);
@@ -485,8 +485,8 @@ function detail(id){
       ${qty(w)?`<button class="btn pri" data-act="drink" data-id="${esc(w.id)}">J'ouvre une bouteille</button>`:''}
       ${qty(w)?`<button class="btn" data-act="moveAsk" data-id="${esc(w.id)}">Déplacer</button>`:''}
       <button class="btn" data-act="edit" data-id="${esc(w.id)}">Modifier</button>
-      <button class="btn" data-act="enrichWeb" data-id="${esc(w.id)}">Enrichir depuis le web</button>
-      ${sample?`<button class="btn" data-act="recheckOne" data-id="${esc(w.id)}">Revérifier l'apogée</button>`:''}
+      <button class="btn" data-act="enrichWeb" data-id="${esc(w.id)}">Vérifier la fiche sur le web</button>
+      ${sample?`<button class="btn" data-act="recheckOne" data-id="${esc(w.id)}">Estimer l'apogée avec Mistral</button>`:''}
       <button class="btn" data-act="delAsk" data-id="${esc(w.id)}">Supprimer</button>
     </div>
     <div id="dOut" aria-live="polite"></div>`);
@@ -596,7 +596,7 @@ function cmpHTML(w,p,box){
 }
 async function recheckOne(id){
   const out=$('#dOut'),w=S.wines[id];
-  out.innerHTML='<div class="busy">Mistral revérifie l’apogée…</div>';
+  out.innerHTML='<div class="busy">Mistral estime l’apogée…</div>';
   try{
     const r=await askG([w]);S.prop=r;
     if(!r[id]){out.innerHTML='<p class="warn">Pas d’estimation exploitable, réessaie.</p>';return}
@@ -605,7 +605,7 @@ async function recheckOne(id){
 }
 async function recheckAll(){
   const ws=inStock();
-  openSheet('Revérifier l’apogée',`<p class="hint" style="margin-top:0">Mistral réexamine les ${ws.length} vins de ta cave. Rien n’est modifié sans ta validation.</p><div id="rcOut"><div class="busy">Analyse en cours, cela peut prendre une minute…</div></div>`);
+  openSheet('Estimer l’apogée avec Mistral',`<p class="hint" style="margin-top:0">Mistral réexamine les ${ws.length} vins de ta cave, sans recherche web. Rien n’est modifié sans ta validation.</p><div id="rcOut"><div class="busy">Analyse en cours, cela peut prendre une minute…</div></div>`);
   const out=$('#rcOut');
   try{
     const r=await askG(ws);S.prop=r;
@@ -619,8 +619,9 @@ async function recheckAll(){
 async function applyG(ids){
   if(!ids)ids=[...document.querySelectorAll('#rcOut input[data-pid]:checked')].map(i=>i.dataset.pid);
   let n=0;
-  for(const id of ids){const p=S.prop[id];if(!p||!S.wines[id])continue;const w=copyW(S.wines[id]);w.garde=p.g;w.gardeMaj=today();if(await safe(()=>put('wines',id,w)))n++}
-  closeSheet();S.prop={};
+  for(const id of ids){const p=S.prop[id];if(!p||!S.wines[id])continue;const w=copyW(S.wines[id]);w.garde=p.g;w.gardeMaj=today();if(await safe(()=>put('wines',id,w))){S.wines[id]=w;n++}}
+  render();closeSheet();S.prop={};
+  if(n===1&&ids.length===1)detail(ids[0]);
   toast(n?`${n} apogée${n>1?'s':''} mise${n>1?'s':''} à jour.`:'Aucun changement appliqué.');
 }
 
@@ -724,7 +725,7 @@ async function applyWeb(id){
   for(const f of fields){const proposal=p.data.propositions.find(x=>x.champ===f);if(proposal)w[f]=Array.isArray(proposal.valeur)?[...proposal.valeur]:proposal.valeur}
   if(takeApogee){const g=cleanG(p.data.apogee);if(!g){out.innerHTML='<p class="warn">La proposition d’apogée n’est plus valide.</p>';return}w.garde=g;w.gardeMaj=today()}
   const ok=await safe(()=>put('wines',id,w),'Enrichissement impossible');
-  if(ok){const n=fields.length+(takeApogee?1:0);closeSheet();toast(`${n} information${n>1?'s':''} mise${n>1?'s':''} à jour après ta validation.`)}
+  if(ok){const n=fields.length+(takeApogee?1:0);S.wines[id]=w;render();closeSheet();detail(id);toast(`${n} information${n>1?'s':''} mise${n>1?'s':''} à jour après ta validation.`)}
 }
 
 function editor(id,slot){
