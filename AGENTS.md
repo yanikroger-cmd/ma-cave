@@ -17,7 +17,6 @@ Web app mobile (installée sur un Google Pixel 8 via Chrome) pour gérer une cav
 - fiches de vins, stock par case, sorties de bouteilles avec historique ;
 - apogée (fenêtre de dégustation) et statut de maturité calculé ;
 - conseil de service local : température et carafage explicité sur la fiche vin ;
-- valeur actuelle estimée en euros pour les bouteilles de 75 cl, avec fourchette, sources et validation manuelle ;
 - IA Mistral : lecture d'étiquette par photo, estimation d'apogée, accords mets-vins dans les deux sens, « Qu'est-ce qu'on boit ce soir ? », revérification d'apogée.
 
 Créée le 15/12/2026, migrée de Claude vers Firebase + Mistral le 30/12/2026. Au 30/12/2026 : 24 vins, 29 bouteilles.
@@ -30,10 +29,10 @@ Pixel (Chrome, appli installée)
   ├── Firebase      : projet « ma-cave-e3f7f » — Auth e-mail/mot de passe + Firestore (europe-west9)
   └── Cloudflare Worker « ma-cave-ia » : https://ma-cave-ia.yanik-roger.workers.dev
          ├── API Mistral (chat/completions), clé stockée en secret côté Cloudflare
-         └── API Tavily (recherche web pour l'enrichissement et la valorisation), clé stockée en secret côté Cloudflare
+         └── API Tavily (recherche web pour l'enrichissement), clé stockée en secret côté Cloudflare
 ```
 
-- **Aucun build, aucun framework, aucune dépendance npm.** Tout est dans `index.html` (HTML + CSS + JS vanilla). Garde ce principe : un seul fichier, modifiable et déployable sans outil.
+- **Aucun build, aucun framework, aucune dépendance npm.** Tout est dans `index.html` (HTML + CSS + JS vanilla, ~935 lignes). Garde ce principe : un seul fichier, modifiable et déployable sans outil.
 - Firebase est chargé en **SDK compat 10.12.2** depuis gstatic (`firebase-app-compat`, `auth-compat`, `firestore-compat`).
 - Le déploiement est automatique : **tout commit sur `main` est publié par GitHub Pages** en 1-2 minutes. Donc : travaille sur une branche, ouvre une pull request, et laisse Yannick fusionner.
 
@@ -66,13 +65,7 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
   "photo": "data:image/jpeg;base64,...",   // vignette 320 px, facultative (< 50 Ko)
   "slots": ["1-0"],              // cases occupées, "ligne-colonne" en base 0
   "loose": 0,                    // bouteilles hors casier
-  "source": "viniou", "gardeMaj": "2026-12-15",
-  "valeurEstimee": {                 // facultatif, absent des anciennes fiches
-    "min": 42.5, "max": 45, "devise": "EUR", "format": "75 cl",
-    "date": "2026-12-31", "confiance": "faible",
-    "sources": [{ "title": "Caviste exemple", "url": "https://caviste.example/vin" }],
-    "remarque": ""
-  }
+  "source": "viniou", "gardeMaj": "2026-12-15"
 }
 ```
 
@@ -85,7 +78,7 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 - Quantité d'un vin = `slots.length + loose`. Un vin à 0 reste en base (« Épuisés »).
 - Maturité (année en cours `Y`) : `Y < debut` trop jeune · `Y < apogeeDebut` prêt · `Y ≤ apogeeFin` apogée · `Y ≤ fin` à boire vite · `Y > fin` passé · pas de dates : inconnue. Voir `stat()`.
 - **Ne renomme jamais un champ existant** et ne change pas les chemins Firestore sans prévoir une migration des données de Yannick (et lui demander d'abord).
-- `prix` reste le prix d’achat manuel historique : il est conservé dans les fiches et les exports, mais n’alimente plus la tuile d’accueil. Celle-ci additionne uniquement les `valeurEstimee` valides, en affichant une fourchette et le nombre de bouteilles couvertes. Les estimations ne se mettent pas à jour automatiquement.
+- La valorisation web a été retirée. Les anciens champs facultatifs `valeurEstimee` peuvent rester dans Firestore : ils sont ignorés par l’appli et conservés lors des modifications, jamais supprimés automatiquement. L’accueil utilise à nouveau `prix` pour la tuile « valeur d’achat ». La route `/valuation` répond HTTP `410` avec le code `removed` pour ne pas relayer une ancienne demande vers Mistral.
 
 ## IA (Mistral)
 
@@ -98,9 +91,6 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 - L'enrichissement ne propose que `domaine`, `appellation`, `region`, `pays`, `cepages`, `temperature`, `accords`, `aromes` et `garde`. Il exige nom, millésime et couleur pour limiter les confusions. Chaque proposition affiche sa confiance et ses sources HTTPS ; l'apogée est décochée par défaut. Seul « Appliquer la sélection » appelle `put('wines', id, w)`, sans jamais enregistrer les sources ni modifier le stock, le prix, les notes, la photo ou l'identité du vin.
 - **Validation stricte de l'apogée web** : une même source doit contenir les éléments distinctifs du nom, le millésime, la couleur et chaque année proposée. Sinon l'apogée est ignorée avec une explication. Une fenêtre globale de consommation est toujours limitée à une confiance faible.
 - Les boutons distinguent « Vérifier la fiche sur le web » (sources) et « Estimer l'apogée avec Mistral » (sans web). Après une écriture confirmée, l'état local du vin est actualisé puis `detail(id)` est rouvert pour recalculer le statut et le graphique coloré.
-- **Valeur actuelle estimée** : le bouton d’une fiche appelle `POST /valuation`, route séparée de `/enrich`. Le Worker recherche avec Tavily (6 résultats, contenu brut limité), puis analyse avec `mistral-small-2603`. Seule l’identité nettoyée du vin est envoyée, jamais le prix payé, les notes ou le stock. `nom` peut reprendre `domaine` si celui-ci est renseigné, mais l’appellation seule est refusée. Les erreurs `invalid_name`, `invalid_vintage` et `invalid_color` identifient le champ à corriger au lieu d’afficher un message groupé.
-- Le contenu d’une même source — sans se fier à son titre — doit confirmer le producteur et, si le nom fourni la distingue, la cuvée, ainsi que le millésime, la couleur, le format 75 cl et un prix unitaire explicite en EUR. Le prix est vérifié ligne par ligne, avec le nom, le millésime et la couleur dans une fenêtre proche. Lorsqu’une offre partage sa ligne ou ses lignes voisines avec d’autres formats ou millésimes, le format et l’année les plus proches du prix doivent correspondre ; une contradiction est refusée. Une page proposant à la fois une bouteille et des cartons peut fournir le prix unitaire, tandis que le prix porté par une ligne de caisse/lot ou par un autre millésime reste refusé. Les autres contenances, devises et prix non écrits sont refusés. Si le nom ne distingue pas la cuvée, des offres de plusieurs cuvées du même producteur, millésime et couleur peuvent former une estimation large, sans demander à Yannick de rechercher la cuvée. Les erreurs `no_sources`, `ai_no_match`, `no_proposal` et `too_variable` distinguent recherche vide, source non confirmée, prix invalide et dispersion excessive.
-- Le Worker calcule une fourchette approximative à partir des offres validées : marge de 25 % de chaque côté, bornes arrondies à l’euro vers l’extérieur et confiance toujours faible. Si le prix brut maximal dépasse trois fois le minimal, la route renvoie `too_variable` au lieu d’afficher un chiffre trompeur. La `remarque` existante conserve l’avertissement « cuvée non exigée / plusieurs cuvées peuvent être mélangées », sans nouveau champ Firestore. L’appli distingue cette fourchette large des offres brutes et leurs liens HTTPS, puis n’écrit `valeurEstimee` qu’après « Enregistrer l’estimation ». Les estimations déjà enregistrées restent lisibles. Pas d’estimation groupée ni d’actualisation automatique. Modifier `infra/worker.js` nécessite un recollage manuel dans Cloudflare ; `infra/firestore.rules` reste inchangé.
 
 ## Conventions de code
 
@@ -124,6 +114,6 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 
 - Noter une bouteille bue (note /5 + commentaire) dans l'historique.
 - Liste de rachat : vins aimés et épuisés.
-- Statistiques : couleurs, régions, bouteilles bues par mois.
+- Statistiques : couleurs, régions, bouteilles bues par mois, valeur de la cave.
 - Export Excel/CSV depuis l'appli.
 - Compléter les fiches importées : cépage d'Henri Ehrhart, type de la Cuvée des Anges (sec/moelleux/pétillant), Marsala à passer en « liquoreux ».
