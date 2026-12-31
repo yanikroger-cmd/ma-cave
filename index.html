@@ -230,6 +230,10 @@ nav .add svg{width:28px;height:28px}
 .cmp input{width:22px;height:22px;margin-top:3px;flex:none;accent-color:var(--wine)}
 .cmp small{display:block;color:var(--mute);font-size:14px}
 .cmp .new{color:var(--wine);font-weight:600}
+.webItem{display:block}
+.webChoice{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.webItem .sources{display:block;margin:6px 0 0 34px;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.webItem .sources a{display:inline-flex;align-items:center;min-height:44px;color:var(--wine);text-underline-offset:2px}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:10px;box-shadow:0 8px 24px #0004}
 #toast.on{display:flex}
 #toast span{flex:1;font-size:15px}
@@ -265,7 +269,7 @@ const COLOR_ORDER=Object.keys(COLORS);
 const DISHES=['Côte de bœuf','Poulet rôti','Saumon grillé','Plateau de fromages','Huîtres','Raclette','Fondant au chocolat','Pizza'];
 
 const S={wines:{},drunk:{},cfg:{rows:15,cols:5,name:'Ma cave'},view:'accueil',q:'',fStat:'',fCol:'',caveF:'',wineSort:'nom',seg:'plat',ready:false,moving:null,tn:{occ:'Dîner simple',n:'2'},prop:{}};
-let db=null,sample=null,canImg=false,local=false,draft=null,installPrompt=null;
+let db=null,sample=null,canImg=false,local=false,draft=null,installPrompt=null,webProposal=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
 window.addEventListener('appinstalled',()=>{installPrompt=null;const out=$('#installOut');if(out)out.textContent='Application installée.'});
 
@@ -450,7 +454,7 @@ function openSheet(title,body){hideToast();
   $('#sheetIn').innerHTML=`<div class="grab"></div><div class="top"><h2>${esc(title)}</h2><button class="x" data-act="close" aria-label="Fermer">✕</button></div>${body}`;
   $('#sheet').classList.add('on');document.body.style.overflow='hidden';
 }
-function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';draft=null}
+function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';draft=null;webProposal=null}
 
 function detail(id){
   const w=S.wines[id];if(!w)return;
@@ -481,10 +485,11 @@ function detail(id){
       ${qty(w)?`<button class="btn pri" data-act="drink" data-id="${esc(w.id)}">J'ouvre une bouteille</button>`:''}
       ${qty(w)?`<button class="btn" data-act="moveAsk" data-id="${esc(w.id)}">Déplacer</button>`:''}
       <button class="btn" data-act="edit" data-id="${esc(w.id)}">Modifier</button>
+      <button class="btn" data-act="enrichWeb" data-id="${esc(w.id)}">Enrichir depuis le web</button>
       ${sample?`<button class="btn" data-act="recheckOne" data-id="${esc(w.id)}">Revérifier l'apogée</button>`:''}
       <button class="btn" data-act="delAsk" data-id="${esc(w.id)}">Supprimer</button>
     </div>
-    <div id="dOut"></div>`);
+    <div id="dOut" aria-live="polite"></div>`);
 }
 
 function drinkAsk(id){
@@ -617,6 +622,109 @@ async function applyG(ids){
   for(const id of ids){const p=S.prop[id];if(!p||!S.wines[id])continue;const w=copyW(S.wines[id]);w.garde=p.g;w.gardeMaj=today();if(await safe(()=>put('wines',id,w)))n++}
   closeSheet();S.prop={};
   toast(n?`${n} apogée${n>1?'s':''} mise${n>1?'s':''} à jour.`:'Aucun changement appliqué.');
+}
+
+const WEB_FIELDS={domaine:'Domaine / producteur',appellation:'Appellation',region:'Région',pays:'Pays',cepages:'Cépages',temperature:'Température de service',accords:'Accords mets-vins',aromes:'Arômes'};
+function cleanWebSources(value){
+  if(!Array.isArray(value))return[];
+  const out=[];
+  for(const s of value.slice(0,3)){
+    if(!s||typeof s!=='object')continue;
+    try{
+      const u=new URL(s.url);if(u.protocol!=='https:')continue;
+      out.push({title:typeof s.title==='string'&&s.title.trim()?s.title.trim().slice(0,180):'Source web',url:u.href.slice(0,600)});
+    }catch(e){}
+  }
+  return out;
+}
+function cleanWebProposal(d){
+  const out={propositions:[],apogee:null,remarque:typeof d?.remarque==='string'?d.remarque.slice(0,400):''};
+  if(!d||typeof d!=='object')return out;
+  const used=new Set();
+  for(const p of (Array.isArray(d.propositions)?d.propositions:[]).slice(0,8)){
+    const f=p?.champ;if(typeof f!=='string'||!Object.hasOwn(WEB_FIELDS,f)||used.has(f))continue;
+    let value;
+    if(f==='cepages'||f==='accords'){
+      if(!Array.isArray(p.valeur))continue;
+      value=p.valeur.filter(v=>typeof v==='string').map(v=>v.trim().slice(0,160)).filter(Boolean).slice(0,8);
+    }else{
+      if(typeof p.valeur!=='string')continue;
+      value=p.valeur.trim().slice(0,f==='aromes'?600:240);
+    }
+    const sources=cleanWebSources(p.sources);
+    if(!value||(Array.isArray(value)&&!value.length)||!sources.length)continue;
+    used.add(f);
+    out.propositions.push({champ:f,valeur:value,confiance:['haute','moyenne','faible'].includes(p.confiance)?p.confiance:'faible',sources});
+  }
+  if(d.apogee&&typeof d.apogee==='object'){
+    const g=cleanG(d.apogee),sources=cleanWebSources(d.apogee.sources);
+    if(g&&sources.length)out.apogee={...g,confiance:['haute','moyenne','faible'].includes(d.apogee.confiance)?d.apogee.confiance:'faible',remarque:typeof d.apogee.remarque==='string'?d.apogee.remarque.slice(0,360):'',sources};
+  }
+  return out;
+}
+async function webEnrich(w){
+  let url;
+  try{
+    url=new URL(MURL);if(url.protocol!=='https:')throw new Error('protocol');
+    url.pathname=url.pathname.replace(/\/+$/,'')+'/enrich';url.search='';url.hash='';
+  }catch(e){throw {code:'network',message:'Adresse du relais invalide'}}
+  let res;
+  try{
+    res=await fetch(url.href,{method:'POST',headers:{'Content-Type':'application/json','X-Cave-Code':MCODE},body:JSON.stringify({wine:{nom:String(w.nom||'').slice(0,180),domaine:String(w.domaine||'').slice(0,180),appellation:String(w.appellation||'').slice(0,180),millesime:parseInt(w.millesime,10),couleur:String(w.couleur||'').slice(0,30)}})});
+  }catch(e){throw {code:'network',message:'Relais injoignable'}}
+  let d;
+  try{d=await res.json()}catch(e){throw {code:'error',message:'Réponse illisible du relais'}}
+  if(!res.ok)throw {code:d?.code||'error',status:res.status,message:String(d?.message||'HTTP '+res.status).slice(0,300)};
+  const cleaned=cleanWebProposal(d);
+  if(!cleaned.propositions.length&&!cleaned.apogee)throw {code:'no_proposal',message:'Aucune proposition fiable ne ressort de ces sources.'};
+  return cleaned;
+}
+function webSourcesHTML(sources){
+  return `<span class="sources">Sources : ${sources.map((s,i)=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title||('Source '+(i+1)))}</a>`).join(' · ')}</span>`;
+}
+function webHTML(w,d){
+  let changes=0;
+  const rows=d.propositions.map(p=>{
+    const array=Array.isArray(p.valeur),current=array?(Array.isArray(w[p.champ])?w[p.champ]:[]):String(w[p.champ]??'');
+    const same=array?JSON.stringify(current)===JSON.stringify(p.valeur):current===p.valeur;
+    if(!same)changes++;
+    const show=v=>array?(v.length?v.join(', '):'—'):(v||'—');
+    return `<div class="cmp webItem"><label class="webChoice"><input type="checkbox" data-web-field="${esc(p.champ)}" aria-label="${esc(WEB_FIELDS[p.champ]+' : '+(same?'inchangé':'appliquer la proposition'))}" ${same?'disabled':'checked'}><span><b>${esc(WEB_FIELDS[p.champ])}</b><small>Actuel : ${esc(show(current))}</small><small class="${same?'':'new'}">${same?'Inchangé : ':'Proposé : '}${esc(show(p.valeur))}</small><small>Confiance : ${esc(p.confiance)}</small></span></label>${webSourcesHTML(p.sources)}</div>`;
+  }).join('');
+  let ap='';
+  if(d.apogee){
+    const changed=!sameG(w.garde,d.apogee);if(changed)changes++;
+    ap=`<h3 style="font-size:20px;margin:18px 0 4px">Apogée sourcée</h3><p class="hint" style="margin-top:0">Proposition indicative, décochée par défaut. Vérifie le producteur, la cuvée, le millésime, la couleur et les sources : ce n’est pas une garantie de garde.</p><div class="cmp webItem"><label class="webChoice"><input type="checkbox" data-web-apogee aria-label="Appliquer la proposition d’apogée" ${changed?'':'disabled'}><span><b>Fenêtre de dégustation</b><small>Actuelle : ${esc(fmtG(w.garde))}</small><small class="${changed?'new':''}">${changed?'Proposée : ':'Inchangée : '}${esc(fmtG(d.apogee))}</small><small>Confiance : ${esc(d.apogee.confiance)}</small>${d.apogee.remarque?`<small>${esc(d.apogee.remarque)}</small>`:''}</span></label>${webSourcesHTML(d.apogee.sources)}</div>`;
+  }
+  if(!rows&&!ap)return '<p class="warn">Aucune proposition exploitable.</p>';
+  return `<p class="hint" style="margin-top:0">Compare chaque proposition avec les sources. Rien n’est enregistré tant que tu ne touches pas « Appliquer la sélection ».</p>${d.remarque?`<p class="warn">${esc(d.remarque)}</p>`:''}${rows}${ap}${changes?`<div class="acts"><button class="btn pri" data-act="applyWeb" data-id="${esc(w.id)}">Appliquer la sélection</button><button class="btn" data-act="close">Tout garder</button></div>`:'<p class="hint">Les propositions correspondent déjà aux informations enregistrées.</p>'}`;
+}
+function webErr(e,out){
+  const known=['relay_code','origin','mistral_auth','method','model','rate_limited','not_granted'];
+  const message=known.includes(e?.code)?aiMsg(e):e?.code==='network'?'Service injoignable : vérifie ta connexion, le relais et sa nouvelle version.':String(e?.message||'Enrichissement impossible.').slice(0,300);
+  out.innerHTML=`<p class="warn">${esc(message)}</p>`;
+}
+async function enrichWeb(id,button){
+  const w=S.wines[id],out=$('#dOut');if(!w||!out)return;
+  webProposal=null;
+  if(!MURL||!MCODE){out.innerHTML='<p class="warn">Configure d’abord le relais et son code d’accès dans les réglages IA.</p>';return}
+  if(!w.nom||!parseInt(w.millesime,10)||!Object.hasOwn(COLORS,w.couleur)){out.innerHTML='<p class="warn">Ajoute d’abord le nom, le millésime et la couleur avec « Modifier ». Ces trois informations évitent de mélanger deux vins.</p>';return}
+  if(button)button.disabled=true;
+  out.innerHTML='<div class="busy">Recherche web puis analyse Mistral…</div>';
+  try{
+    const data=await webEnrich(w);webProposal={id,data};out.innerHTML=webHTML(w,data);
+  }catch(e){webErr(e,out)}finally{if(button)button.disabled=false}
+}
+async function applyWeb(id){
+  const p=webProposal,out=$('#dOut');if(!p||p.id!==id||!S.wines[id]||!out)return;
+  const fields=[...out.querySelectorAll('input[data-web-field]:checked')].map(i=>i.dataset.webField);
+  const takeApogee=!!out.querySelector('input[data-web-apogee]:checked');
+  if(!fields.length&&!takeApogee){out.insertAdjacentHTML('afterbegin','<p class="warn">Coche au moins une proposition à appliquer.</p>');return}
+  const w=copyW(S.wines[id]);
+  for(const f of fields){const proposal=p.data.propositions.find(x=>x.champ===f);if(proposal)w[f]=Array.isArray(proposal.valeur)?[...proposal.valeur]:proposal.valeur}
+  if(takeApogee){const g=cleanG(p.data.apogee);if(!g){out.innerHTML='<p class="warn">La proposition d’apogée n’est plus valide.</p>';return}w.garde=g;w.gardeMaj=today()}
+  const ok=await safe(()=>put('wines',id,w),'Enrichissement impossible');
+  if(ok){const n=fields.length+(takeApogee?1:0);closeSheet();toast(`${n} information${n>1?'s':''} mise${n>1?'s':''} à jour après ta validation.`)}
 }
 
 function editor(id,slot){
@@ -850,6 +958,8 @@ document.addEventListener('click',async e=>{
   else if(a==='freeSlots'){S.caveF='';go('cave')}
   else if(a==='close')closeSheet();
   else if(a==='edit')editor(id);
+  else if(a==='enrichWeb')await enrichWeb(id,t);
+  else if(a==='applyWeb')await applyWeb(id);
   else if(a==='settings')settings();
   else if(a==='installApp')await installApp();
   else if(a==='caveF'){S.caveF=k;render()}
