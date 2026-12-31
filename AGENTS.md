@@ -78,7 +78,7 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 - Quantité d'un vin = `slots.length + loose`. Un vin à 0 reste en base (« Épuisés »).
 - Maturité (année en cours `Y`) : `Y < debut` trop jeune · `Y < apogeeDebut` prêt · `Y ≤ apogeeFin` apogée · `Y ≤ fin` à boire vite · `Y > fin` passé · pas de dates : inconnue. Voir `stat()`.
 - **Ne renomme jamais un champ existant** et ne change pas les chemins Firestore sans prévoir une migration des données de Yannick (et lui demander d'abord).
-- La valorisation web a été retirée. Les anciens champs facultatifs `valeurEstimee` peuvent rester dans Firestore : ils sont ignorés par l’appli et conservés lors des modifications, jamais supprimés automatiquement. L’accueil utilise à nouveau `prix` pour la tuile « valeur d’achat ». La route `/valuation` répond HTTP `410` avec le code `removed` pour ne pas relayer une ancienne demande vers Mistral.
+- Toute l’interface liée aux prix a été retirée : valorisation, tuile d’accueil, affichage et saisie du prix d’achat. Les champs existants `prix` et facultatif `valeurEstimee` peuvent rester dans Firestore : ils sont ignorés par l’appli et conservés lors des modifications et dans les sauvegardes JSON, jamais supprimés automatiquement. `readForm()` ne lit plus `prix` afin de ne pas l’écraser. La route `/valuation` répond HTTP `410` avec le code `removed` pour ne pas relayer une ancienne demande vers Mistral.
 
 ## IA (Mistral)
 
@@ -114,6 +114,6 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 
 - Noter une bouteille bue (note /5 + commentaire) dans l'historique.
 - Liste de rachat : vins aimés et épuisés.
-- Statistiques : couleurs, régions, bouteilles bues par mois, valeur de la cave.
+- Statistiques : couleurs, régions, bouteilles bues par mois.
 - Export Excel/CSV depuis l'appli.
 - Compléter les fiches importées : cépage d'Henri Ehrhart, type de la Cuvée des Anges (sec/moelleux/pétillant), Marsala à passer en « liquoreux ».

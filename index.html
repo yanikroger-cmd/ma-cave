@@ -62,7 +62,7 @@ section.view{display:none}section.view.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:14px}
 .card h2{font-size:23px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
-@media(min-width:560px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:560px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
 .kpi b{display:block;font:500 32px/1 "Newsreader",Georgia,serif;color:var(--wine)}
 .kpi span{font-size:13px;color:var(--mute)}
@@ -400,8 +400,7 @@ function render(){
 
 function rHome(){
   const ws=inStock(),n=ws.reduce((a,w)=>a+qty(w),0),cap=S.cfg.rows*S.cfg.cols,placed=Object.keys(occ()).length;
-  const val=ws.reduce((a,w)=>a+(+w.prix||0)*qty(w),0);
-  $('#kpis').innerHTML=[[n,'bouteilles','stockList'],[ws.length,'vins différents','stockWines'],[cap-placed,'places libres','freeSlots'],[val?Math.round(val).toLocaleString('fr-FR')+' €':'—','valeur d’achat','']].map(([b,s,a])=>a?`<button type="button" class="kpi" data-act="${a}"><b>${esc(b)}</b><span>${s}</span></button>`:`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+  $('#kpis').innerHTML=[[n,'bouteilles','stockList'],[ws.length,'vins différents','stockWines'],[cap-placed,'places libres','freeSlots']].map(([b,s,a])=>a?`<button type="button" class="kpi" data-act="${a}"><b>${esc(b)}</b><span>${s}</span></button>`:`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
   if(!S.ready){$('#bars').innerHTML='<div class="busy">Chargement…</div>';return}
   if(!n){
     $('#bars').innerHTML=`<div class="empty"><h2>Ta cave est vide</h2><p>Prends en photo l'étiquette de ta première bouteille : l’IA Mistral remplit la fiche, l'apogée et les accords.</p><button class="btn pri" data-act="add">Ajouter une bouteille</button></div>`;
@@ -628,7 +627,6 @@ function detail(id){
       <dt>Couleur</dt><dd>${esc(colOf(w)[0])}</dd>
       ${w.region||w.pays?`<dt>Région</dt><dd>${esc([w.region,w.pays].filter(Boolean).join(', '))}</dd>`:''}
       ${(w.cepages||[]).length?`<dt>Cépages</dt><dd>${esc(w.cepages.join(', '))}</dd>`:''}
-      ${w.prix?`<dt>Prix d'achat</dt><dd>${esc(w.prix)} €</dd>`:''}
       <dt>Emplacements</dt><dd>${sl.length?sl.map(k=>esc(slotName(k))).join(', '):'—'}${+w.loose?` + ${esc(w.loose)} hors casier`:''}</dd>
       ${w.aromes?`<dt>Au nez, en bouche</dt><dd>${esc(w.aromes)}</dd>`:''}
       ${w.notes?`<dt>Mes notes</dt><dd>${esc(w.notes)}</dd>`:''}
@@ -893,7 +891,7 @@ function editor(id,slot){
     ${f('nom','Nom du vin')}
     <div class="cols2">${f('domaine','Domaine / producteur')}${f('millesime','Millésime','number','inputmode="numeric" min="1900" max="2100"')}</div>
     <div class="cols2">${f('appellation','Appellation')}${f('region','Région')}</div>
-    <div class="cols2"><label class="field"><span>Couleur</span><select id="f-couleur">${Object.entries(COLORS).map(([k,v])=>`<option value="${k}" ${w.couleur===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>${f('prix',"Prix d'achat (€)",'number','inputmode="decimal" step="0.01"')}</div>
+    <label class="field"><span>Couleur</span><select id="f-couleur">${Object.entries(COLORS).map(([k,v])=>`<option value="${k}" ${w.couleur===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>
     <label class="field"><span>Cépages (séparés par des virgules)</span><input id="f-cepages" value="${esc((w.cepages||[]).join(', '))}"></label>
     <p style="margin:4px 0 6px;font-weight:600">Fenêtre de dégustation (années)</p>
     <div class="cols4">${[['debut','Boire dès'],['apogeeDebut','Apogée de'],['apogeeFin','à'],['fin','Au plus tard']].map(([k,l])=>`<label class="field"><span>${l}</span><input id="g-${k}" type="number" inputmode="numeric" value="${esc(g[k]??'')}"></label>`).join('')}</div>
@@ -924,7 +922,7 @@ function autoFill(){
 }
 function readForm(){
   const v=k=>($('#f-'+k)?.value||'').trim(),n=k=>{const x=parseInt($('#g-'+k)?.value,10);return isNaN(x)?null:x};
-  Object.assign(draft,{nom:v('nom'),domaine:v('domaine'),millesime:v('millesime'),appellation:v('appellation'),region:v('region'),couleur:v('couleur'),prix:v('prix'),temperature:v('temperature'),notes:v('notes'),
+  Object.assign(draft,{nom:v('nom'),domaine:v('domaine'),millesime:v('millesime'),appellation:v('appellation'),region:v('region'),couleur:v('couleur'),temperature:v('temperature'),notes:v('notes'),
     cepages:v('cepages').split(',').map(s=>s.trim()).filter(Boolean),accords:v('accords').split('\n').map(s=>s.trim()).filter(Boolean),loose:Math.max(0,parseInt(v('loose'),10)||0),
     garde:{debut:n('debut'),apogeeDebut:n('apogeeDebut'),apogeeFin:n('apogeeFin'),fin:n('fin')}});
 }
