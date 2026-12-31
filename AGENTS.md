@@ -16,6 +16,7 @@ Web app mobile (installée sur un Google Pixel 8 via Chrome) pour gérer une cav
 - plan de la cave en grille (actuellement « Cave des choupies », **15 lignes × 5 colonnes**, cases A1 à E15) ;
 - fiches de vins, stock par case, sorties de bouteilles avec historique ;
 - apogée (fenêtre de dégustation) et statut de maturité calculé ;
+- conseil de service local : température et carafage explicité sur la fiche vin ;
 - IA Mistral : lecture d'étiquette par photo, estimation d'apogée, accords mets-vins dans les deux sens, « Qu'est-ce qu'on boit ce soir ? », revérification d'apogée.
 
 Créée le 15/12/2026, migrée de Claude vers Firebase + Mistral le 30/12/2026. Au 30/12/2026 : 24 vins, 29 bouteilles.
@@ -98,6 +99,7 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 - Clics gérés par délégation : attribut `data-act="…"` + branche dans le gestionnaire `click` global.
 - Design : carnet de dégustation épuré, cobalt `#245A9C` sur fond sable `#F7F3EA`, accents `#8A5A14`, Newsreader (titres) + IBM Plex Sans (textes) ; thème clair et sombre via `light-dark()` ; cibles tactiles ≥ 44 px ; tout doit tenir sur un écran de 360 px.
 - **Carte apogée** : la frise commence au millésime (ou à `debut` si le millésime est absent), montre un repère « Aujourd’hui » et les phases Trop jeune / Prêt à boire / Apogée / Déclin avec une explication texte. Aucune `dateAchat` n’est ajoutée. Les phases de largeur nulle sont masquées ; des dates manquantes ou incohérentes affichent un message de vérification au lieu du graphique.
+- **Conseil de service** : `serviceGuide(w)` utilise uniquement les champs existants `couleur`, `cepages`, `millesime`, `garde` et `stat(w)`. La carte suit la carte apogée et reprend la température, sans ligne « Service » dupliquée. Le bouton ouvre une explication avec verdict, raison, étapes, définitions et sources HTTPS statiques. Aucune durée n’est proposée si le millésime est absent/futur ou si le cépage est inconnu. Un vin passé invite à goûter avec prudence ; bulles, blanc, rosé et liquoreux n’ont pas de carafe par défaut ; un rouge de 10 ans ou plus se goûte d’abord. Pour les rouges plus jeunes : cépage puissant ≤ 5 ans = carafe conseillée 60–120 min, puissant de 6–9 ans = à goûter puis 30–60 min si besoin, léger = 20–30 min, intermédiaire = 30–60 min. Les cépages puissants priment dans un assemblage. Ce sont des repères, pas un minuteur automatique : la première gorgée décide. Aucun appel réseau automatique, IA/Tavily, écriture Firestore, nouveau champ ou modification du Worker.
 - Écritures : `put(col, id, data)` / `del(col, id)` (chemins relatifs à l'utilisateur), toujours via `safe()` pour afficher les erreurs.
 
 ## Comment tester une modification
