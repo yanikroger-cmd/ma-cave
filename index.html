@@ -957,6 +957,31 @@ async function applyWeb(id){
   if(ok){const n=fields.length+(takeApogee?1:0);S.wines[id]=w;render();closeSheet();detail(id);toast(`${n} information${n>1?'s':''} mise${n>1?'s':''} à jour après ta validation.`)}
 }
 
+function valuationYear(value){
+  const n=Number(value);
+  return Number.isInteger(n)&&n>1900&&n<2200?n:null;
+}
+function valuationColor(value){
+  const color=String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().slice(0,30);
+  return Object.hasOwn(COLORS,color)?color:'';
+}
+function valuationIdentity(w){
+  const domaine=String(w.domaine??'').trim().slice(0,180);
+  return {
+    nom:String(w.nom??'').trim().slice(0,180)||domaine,
+    domaine,
+    appellation:String(w.appellation??'').trim().slice(0,180),
+    millesime:valuationYear(w.millesime),
+    couleur:valuationColor(w.couleur)
+  };
+}
+function valuationInputError(w){
+  const identity=valuationIdentity(w);
+  if(!identity.nom)return 'Renseigne le nom du vin ou le producteur dans « Modifier ». L’appellation seule ne suffit pas pour estimer un prix.';
+  if(!identity.millesime)return 'Le millésime est manquant ou invalide. Indique une année, par exemple 2020, dans « Modifier ».';
+  if(!identity.couleur)return 'La couleur est manquante ou inconnue. Choisis Rouge, Blanc, Rosé, Effervescent ou Liquoreux dans « Modifier ».';
+  return '';
+}
 async function webValuation(w){
   let url;
   try{
@@ -965,7 +990,7 @@ async function webValuation(w){
   }catch(e){throw {code:'network',message:'Adresse du relais invalide'}}
   let res;
   try{
-    res=await fetch(url.href,{method:'POST',headers:{'Content-Type':'application/json','X-Cave-Code':MCODE},body:JSON.stringify({wine:{nom:String(w.nom||'').slice(0,180),domaine:String(w.domaine||'').slice(0,180),appellation:String(w.appellation||'').slice(0,180),millesime:parseInt(w.millesime,10),couleur:String(w.couleur||'').slice(0,30)}})});
+    res=await fetch(url.href,{method:'POST',headers:{'Content-Type':'application/json','X-Cave-Code':MCODE},body:JSON.stringify({wine:valuationIdentity(w)})});
   }catch(e){throw {code:'network',message:'Relais injoignable'}}
   let d;
   try{d=await res.json()}catch(e){throw {code:'error',message:'Réponse illisible du relais'}}
@@ -983,7 +1008,8 @@ async function estimateValue(id,button){
   const w=S.wines[id],out=$('#dOut');if(!w||!out)return;
   valuationProposal=null;
   if(!MURL||!MCODE){out.innerHTML='<p class="warn">Configure d’abord le relais et son code d’accès dans les réglages IA.</p>';return}
-  if(!w.nom||!parseInt(w.millesime,10)||!Object.hasOwn(COLORS,w.couleur)){out.innerHTML='<p class="warn">Ajoute d’abord le nom, le millésime et la couleur avec « Modifier ». Ces trois informations évitent de mélanger deux vins.</p>';return}
+  const inputError=valuationInputError(w);
+  if(inputError){out.innerHTML=`<p class="warn">${esc(inputError)}</p>`;return}
   if(button)button.disabled=true;
   out.innerHTML='<div class="busy">Recherche de prix 75 cl puis analyse Mistral…</div>';
   try{
