@@ -67,6 +67,7 @@ section.view{display:none}section.view.on{display:block}
 .kpi b{display:block;font:500 32px/1 "Newsreader",Georgia,serif;color:var(--wine)}
 .kpi span{font-size:13px;color:var(--mute)}
 .kpi[data-act]{width:100%;text-align:start}
+.kpi.value b{font-size:clamp(20px,5.5vw,28px);line-height:1.05;overflow-wrap:anywhere}
 .bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.2em;align-items:center;gap:10px;width:100%;background:none;border:0;padding:7px 0;text-align:start;font-size:14px}
 .bar i{display:block;height:8px;border-radius:2px;background:var(--soft);overflow:hidden}
 .bar i em{display:block;height:100%;border-radius:2px}
@@ -292,6 +293,17 @@ nav .add svg{width:28px;height:28px}
 .webChoice{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
 .webItem .sources{display:block;margin:6px 0 0 34px;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .webItem .sources a{display:inline-flex;align-items:center;min-height:44px;color:var(--wine);text-underline-offset:2px}
+.valueRange{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding:14px;border:1px solid var(--wine);border-radius:10px;background:color-mix(in srgb,var(--wine) 10%,transparent);margin:12px 0}
+.valueRange strong{color:var(--wine);font:500 28px/1.1 "Newsreader",Georgia,serif;overflow-wrap:anywhere}
+.valueRange span{color:var(--mute);font-size:13px}
+.valueOffer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.valueOffer b{color:var(--wine);font-size:18px}
+.valueOffer span{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.valueOffer a{grid-column:1/-1;display:inline-flex;align-items:center;min-height:44px;color:var(--wine);font-size:14px;text-underline-offset:2px}
+.valueMeta{display:block;color:var(--mute);font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+.valueSources{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--mute);font-size:13px}
+.valueSources a{display:inline-flex;align-items:center;min-height:44px;color:var(--wine);text-underline-offset:2px;overflow-wrap:anywhere}
+@media(max-width:370px){.valueRange strong{font-size:24px}.valueOffer{grid-template-columns:1fr}.valueOffer a{grid-column:1}}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:10px;box-shadow:0 8px 24px #0004}
 #toast.on{display:flex}
 #toast span{flex:1;font-size:15px}
@@ -327,7 +339,7 @@ const COLOR_ORDER=Object.keys(COLORS);
 const DISHES=['Côte de bœuf','Poulet rôti','Saumon grillé','Plateau de fromages','Huîtres','Raclette','Fondant au chocolat','Pizza'];
 
 const S={wines:{},drunk:{},cfg:{rows:15,cols:5,name:'Ma cave'},view:'accueil',q:'',fStat:'',fCol:'',caveF:'',wineSort:'nom',seg:'plat',ready:false,moving:null,tn:{occ:'Dîner simple',n:'2'},prop:{}};
-let db=null,sample=null,canImg=false,local=false,draft=null,installPrompt=null,webProposal=null;
+let db=null,sample=null,canImg=false,local=false,draft=null,installPrompt=null,webProposal=null,valuationProposal=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
 window.addEventListener('appinstalled',()=>{installPrompt=null;const out=$('#installOut');if(out)out.textContent='Application installée.'});
 
@@ -400,8 +412,9 @@ function render(){
 
 function rHome(){
   const ws=inStock(),n=ws.reduce((a,w)=>a+qty(w),0),cap=S.cfg.rows*S.cfg.cols,placed=Object.keys(occ()).length;
-  const val=ws.reduce((a,w)=>a+(+w.prix||0)*qty(w),0);
-  $('#kpis').innerHTML=[[n,'bouteilles','stockList'],[ws.length,'vins différents','stockWines'],[cap-placed,'places libres','freeSlots'],[val?Math.round(val).toLocaleString('fr-FR')+' €':'—','valeur d’achat','']].map(([b,s,a])=>a?`<button type="button" class="kpi" data-act="${a}"><b>${esc(b)}</b><span>${s}</span></button>`:`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+  const valuation=caveValuation(ws),valueText=valuation.wines?valuationRange(valuation,true):'—';
+  const valueLabel=valuation.wines?`valeur estimée · ${valuation.count}/${n} bouteilles`:'valeur estimée · 75 cl';
+  $('#kpis').innerHTML=[[n,'bouteilles','stockList'],[ws.length,'vins différents','stockWines'],[cap-placed,'places libres','freeSlots'],[valueText,valueLabel,'valuationInfo']].map(([b,s,a])=>a?`<button type="button" class="kpi${a==='valuationInfo'?' value':''}" data-act="${a}"><b>${esc(b)}</b><span>${s}</span></button>`:`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
   if(!S.ready){$('#bars').innerHTML='<div class="busy">Chargement…</div>';return}
   if(!n){
     $('#bars').innerHTML=`<div class="empty"><h2>Ta cave est vide</h2><p>Prends en photo l'étiquette de ta première bouteille : l’IA Mistral remplit la fiche, l'apogée et les accords.</p><button class="btn pri" data-act="add">Ajouter une bouteille</button></div>`;
@@ -512,7 +525,7 @@ function openSheet(title,body){hideToast();
   $('#sheetIn').innerHTML=`<div class="grab"></div><div class="top"><h2>${esc(title)}</h2><button class="x" data-act="close" aria-label="Fermer">✕</button></div>${body}`;
   $('#sheet').classList.add('on');document.body.style.overflow='hidden';
 }
-function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';draft=null;webProposal=null}
+function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';draft=null;webProposal=null;valuationProposal=null}
 
 function apogeeYear(value){
   const n=Number(value);return Number.isInteger(n)&&n>1900&&n<2200?n:null;
@@ -619,7 +632,8 @@ function serviceAdvice(id){
 
 function detail(id){
   const w=S.wines[id];if(!w)return;
-  const sl=(w.slots||[]).slice().sort();
+  valuationProposal=null;
+  const sl=(w.slots||[]).slice().sort(),estimatedValue=w.valeurEstimee?cleanStoredValuation(w.valeurEstimee):null;
   openSheet(w.nom||'Sans nom',`
     <div class="photo">${w.photo?`<img src="${esc(w.photo)}" alt="Étiquette">`:''}<div><p style="margin:0 0 8px">${sub(w)}</p></div></div>
     ${apogeeCard(w)}
@@ -629,6 +643,7 @@ function detail(id){
       ${w.region||w.pays?`<dt>Région</dt><dd>${esc([w.region,w.pays].filter(Boolean).join(', '))}</dd>`:''}
       ${(w.cepages||[]).length?`<dt>Cépages</dt><dd>${esc(w.cepages.join(', '))}</dd>`:''}
       ${w.prix?`<dt>Prix d'achat</dt><dd>${esc(w.prix)} €</dd>`:''}
+      ${w.valeurEstimee?valuationRow(w):''}
       <dt>Emplacements</dt><dd>${sl.length?sl.map(k=>esc(slotName(k))).join(', '):'—'}${+w.loose?` + ${esc(w.loose)} hors casier`:''}</dd>
       ${w.aromes?`<dt>Au nez, en bouche</dt><dd>${esc(w.aromes)}</dd>`:''}
       ${w.notes?`<dt>Mes notes</dt><dd>${esc(w.notes)}</dd>`:''}
@@ -639,6 +654,7 @@ function detail(id){
       ${qty(w)?`<button class="btn" data-act="moveAsk" data-id="${esc(w.id)}">Déplacer</button>`:''}
       <button class="btn" data-act="edit" data-id="${esc(w.id)}">Modifier</button>
       <button class="btn" data-act="enrichWeb" data-id="${esc(w.id)}">Vérifier la fiche sur le web</button>
+      <button class="btn" data-act="estimateValue" data-id="${esc(w.id)}">${estimatedValue?'Actualiser la valeur estimée':'Estimer la valeur actuelle'}</button>
       ${sample?`<button class="btn" data-act="recheckOne" data-id="${esc(w.id)}">Estimer l'apogée avec Mistral</button>`:''}
       <button class="btn" data-act="delAsk" data-id="${esc(w.id)}">Supprimer</button>
     </div>
@@ -779,10 +795,10 @@ async function applyG(ids){
 }
 
 const WEB_FIELDS={domaine:'Domaine / producteur',appellation:'Appellation',region:'Région',pays:'Pays',cepages:'Cépages',temperature:'Température de service',accords:'Accords mets-vins',aromes:'Arômes'};
-function cleanWebSources(value){
+function cleanWebSources(value,limit=3){
   if(!Array.isArray(value))return[];
   const out=[];
-  for(const s of value.slice(0,3)){
+  for(const s of value.slice(0,limit)){
     if(!s||typeof s!=='object')continue;
     try{
       const u=new URL(s.url);if(u.protocol!=='https:')continue;
@@ -790,6 +806,66 @@ function cleanWebSources(value){
     }catch(e){}
   }
   return out;
+}
+function cleanPriceValue(value){
+  if(typeof value!=='number'&&typeof value!=='string')return null;
+  if(typeof value==='string'&&!value.trim())return null;
+  const n=Number(value);
+  return Number.isFinite(n)&&n>0&&n<=100000?Math.round(n*100)/100:null;
+}
+function cleanValuationProposal(d){
+  const raw=d?.estimation;
+  if(!raw||typeof raw!=='object'||raw.devise!=='EUR'||raw.format!=='75 cl')return null;
+  const offers=[],used=new Set();
+  for(const offer of (Array.isArray(raw.offres)?raw.offres:[]).slice(0,5)){
+    const price=cleanPriceValue(offer?.prix),sources=cleanWebSources(offer?.source?[offer.source]:[],1);
+    if(!price||offer?.devise!=='EUR'||!sources.length)continue;
+    const source=sources[0],key=source.url+'|'+price;
+    if(used.has(key))continue;
+    used.add(key);offers.push({prix:price,devise:'EUR',source});
+  }
+  if(!offers.length)return null;
+  const prices=offers.map(o=>o.prix),sources=[...new Map(offers.map(o=>[o.source.url,o.source])).values()],hosts=new Set(sources.map(s=>new URL(s.url).hostname));
+  return {min:Math.min(...prices),max:Math.max(...prices),devise:'EUR',format:'75 cl',confiance:hosts.size>1?'moyenne':'faible',offres:offers,sources,remarque:typeof d.remarque==='string'?d.remarque.slice(0,360):''};
+}
+function cleanValuationDate(value){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return '';
+  const d=new Date(value+'T00:00:00Z');
+  return Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==value?'':value;
+}
+function cleanStoredValuation(value){
+  if(!value||typeof value!=='object')return null;
+  const min=cleanPriceValue(value.min),max=cleanPriceValue(value.max),date=cleanValuationDate(value.date);
+  if(!min||!max||min>max||value.devise!=='EUR'||value.format!=='75 cl'||!date)return null;
+  const sources=[...new Map(cleanWebSources(value.sources,5).map(s=>[s.url,s])).values()],hosts=new Set(sources.map(s=>new URL(s.url).hostname));
+  if(!sources.length)return null;
+  return {min,max,devise:'EUR',format:'75 cl',date,confiance:value.confiance==='moyenne'&&hosts.size>1?'moyenne':'faible',sources,remarque:typeof value.remarque==='string'?value.remarque.slice(0,360):''};
+}
+function formatEuros(value,round=false){
+  const n=round?Math.round(Number(value)):Number(value);
+  if(!Number.isFinite(n))return'—';
+  return n.toLocaleString('fr-FR',{minimumFractionDigits:!round&&!Number.isInteger(n)?2:0,maximumFractionDigits:round?0:2})+' €';
+}
+function valuationRange(value,round=false){
+  const min=round?Math.round(value.min):value.min,max=round?Math.round(value.max):value.max;
+  return min===max?formatEuros(min,round):formatEuros(min,round)+' – '+formatEuros(max,round);
+}
+function caveValuation(ws){
+  const out={min:0,max:0,count:0,wines:0};
+  for(const w of ws){
+    const v=cleanStoredValuation(w.valeurEstimee);if(!v)continue;
+    const q=qty(w);out.min+=v.min*q;out.max+=v.max*q;out.count+=q;out.wines++;
+  }
+  return out;
+}
+function valuationRow(w){
+  const v=cleanStoredValuation(w.valeurEstimee);if(!v)return'';
+  const links=v.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>`).join('');
+  return `<dt>Valeur actuelle estimée</dt><dd>${esc(valuationRange(v))}<small class="valueMeta">75 cl · estimée le ${esc(v.date.split('-').reverse().join('/'))} · confiance ${esc(v.confiance)}</small>${v.remarque?`<small class="valueMeta">${esc(v.remarque)}</small>`:''}<span class="valueSources"><span>Sources :</span>${links}</span></dd>`;
+}
+function valuationInfo(){
+  const ws=inStock(),v=caveValuation(ws),n=ws.reduce((a,w)=>a+qty(w),0);
+  openSheet('Valeur estimée de la cave',`<p class="hint" style="margin-top:0">Fourchette indicative en euros pour des bouteilles de 75 cl, basée sur des prix affichés par des commerçants. Disponibilité, livraison et prix de revente sont à vérifier : ce n’est pas une expertise.</p><div class="valueRange"><strong>${v.wines?esc(valuationRange(v,true)):'—'}</strong><span>${v.count} bouteille${v.count>1?'s':''} estimée${v.count>1?'s':''} sur ${n}</span></div><p class="hint">Seules les bouteilles avec une estimation enregistrée sont comptées. Tes prix d’achat saisis ne sont pas utilisés. Les estimations ne se mettent pas à jour automatiquement. Pour estimer une bouteille, ouvre sa fiche puis touche « Estimer la valeur actuelle ».</p><div class="acts"><button class="btn" data-act="close">Fermer</button></div>`);
 }
 function cleanWebProposal(d){
   const out={propositions:[],apogee:null,remarque:typeof d?.remarque==='string'?d.remarque.slice(0,400):''};
@@ -879,6 +955,49 @@ async function applyWeb(id){
   if(takeApogee){const g=cleanG(p.data.apogee);if(!g){out.innerHTML='<p class="warn">La proposition d’apogée n’est plus valide.</p>';return}w.garde=g;w.gardeMaj=today()}
   const ok=await safe(()=>put('wines',id,w),'Enrichissement impossible');
   if(ok){const n=fields.length+(takeApogee?1:0);S.wines[id]=w;render();closeSheet();detail(id);toast(`${n} information${n>1?'s':''} mise${n>1?'s':''} à jour après ta validation.`)}
+}
+
+async function webValuation(w){
+  let url;
+  try{
+    url=new URL(MURL);if(url.protocol!=='https:')throw new Error('protocol');
+    url.pathname=url.pathname.replace(/\/+$/,'')+'/valuation';url.search='';url.hash='';
+  }catch(e){throw {code:'network',message:'Adresse du relais invalide'}}
+  let res;
+  try{
+    res=await fetch(url.href,{method:'POST',headers:{'Content-Type':'application/json','X-Cave-Code':MCODE},body:JSON.stringify({wine:{nom:String(w.nom||'').slice(0,180),domaine:String(w.domaine||'').slice(0,180),appellation:String(w.appellation||'').slice(0,180),millesime:parseInt(w.millesime,10),couleur:String(w.couleur||'').slice(0,30)}})});
+  }catch(e){throw {code:'network',message:'Relais injoignable'}}
+  let d;
+  try{d=await res.json()}catch(e){throw {code:'error',message:'Réponse illisible du relais'}}
+  if(!res.ok)throw {code:d?.code||'error',status:res.status,message:String(d?.message||'HTTP '+res.status).slice(0,300)};
+  const cleaned=cleanValuationProposal(d);
+  if(!cleaned)throw {code:'no_proposal',message:'Aucune estimation fiable ne ressort de ces sources.'};
+  return cleaned;
+}
+function valuationHTML(w,d){
+  const current=cleanStoredValuation(w.valeurEstimee);
+  const offers=d.offres.slice().sort((a,b)=>a.prix-b.prix).map(o=>`<div class="valueOffer"><b>${esc(formatEuros(o.prix))}</b><span>${esc(o.source.title)}</span><a href="${esc(o.source.url)}" target="_blank" rel="noopener noreferrer">Voir l'offre</a></div>`).join('');
+  return `<p class="hint" style="margin-top:0">Prix unitaires affichés en euros pour une bouteille de 75 cl. Disponibilité et livraison sont à vérifier sur chaque source. Cette fourchette n’est ni une expertise ni un prix de revente garanti.</p>${current?`<p class="hint">Estimation actuelle : ${esc(valuationRange(current))} du ${esc(current.date.split('-').reverse().join('/'))}.</p>`:''}<div class="valueRange"><strong>${esc(valuationRange(d))}</strong><span>75 cl · confiance ${esc(d.confiance)} · ${d.sources.length} source${d.sources.length>1?'s':''}</span></div>${d.remarque?`<p class="warn">${esc(d.remarque)}</p>`:''}<div>${offers}</div><p class="hint">Rien n’est enregistré tant que tu ne touches pas « Enregistrer l’estimation ».</p><div class="acts"><button class="btn pri" data-act="applyValue" data-id="${esc(w.id)}">Enregistrer l'estimation</button><button class="btn" data-act="close">Annuler</button></div>`;
+}
+async function estimateValue(id,button){
+  const w=S.wines[id],out=$('#dOut');if(!w||!out)return;
+  valuationProposal=null;
+  if(!MURL||!MCODE){out.innerHTML='<p class="warn">Configure d’abord le relais et son code d’accès dans les réglages IA.</p>';return}
+  if(!w.nom||!parseInt(w.millesime,10)||!Object.hasOwn(COLORS,w.couleur)){out.innerHTML='<p class="warn">Ajoute d’abord le nom, le millésime et la couleur avec « Modifier ». Ces trois informations évitent de mélanger deux vins.</p>';return}
+  if(button)button.disabled=true;
+  out.innerHTML='<div class="busy">Recherche de prix 75 cl puis analyse Mistral…</div>';
+  try{
+    const data=await webValuation(w);valuationProposal={id,data};out.innerHTML=valuationHTML(w,data);
+  }catch(e){webErr(e,out)}finally{if(button)button.disabled=false}
+}
+async function applyValue(id){
+  const p=valuationProposal,out=$('#dOut');if(!p||p.id!==id||!S.wines[id]||!out)return;
+  const data=cleanValuationProposal({estimation:p.data,remarque:p.data.remarque});
+  if(!data){out.innerHTML='<p class="warn">Cette estimation n’est plus valide. Relance la recherche.</p>';return}
+  const w=copyW(S.wines[id]);
+  w.valeurEstimee={min:data.min,max:data.max,devise:'EUR',format:'75 cl',date:today(),confiance:data.confiance,sources:data.sources,remarque:data.remarque};
+  const ok=await safe(()=>put('wines',id,w),'Estimation impossible');
+  if(ok){S.wines[id]=w;render();closeSheet();detail(id);toast('Valeur estimée enregistrée après ta validation.')}
 }
 
 function editor(id,slot){
@@ -1113,6 +1232,9 @@ document.addEventListener('click',async e=>{
   else if(a==='close')closeSheet();
   else if(a==='edit')editor(id);
   else if(a==='serviceAdvice')serviceAdvice(id);
+  else if(a==='valuationInfo')valuationInfo();
+  else if(a==='estimateValue')await estimateValue(id,t);
+  else if(a==='applyValue')await applyValue(id);
   else if(a==='enrichWeb')await enrichWeb(id,t);
   else if(a==='applyWeb')await applyWeb(id);
   else if(a==='settings')settings();
