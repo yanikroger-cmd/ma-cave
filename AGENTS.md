@@ -97,6 +97,7 @@ Tout est rangé sous l'utilisateur connecté : `users/{uid}/…`. Les règles n'
 - Interface en **français**, tutoiement, termes simples. Pas d'`alert/confirm/prompt` : utiliser les feuilles (`openSheet`) et le bandeau (`toast`, avec bouton Annuler si l'action est réversible).
 - Clics gérés par délégation : attribut `data-act="…"` + branche dans le gestionnaire `click` global.
 - Design : carnet de dégustation épuré, cobalt `#245A9C` sur fond sable `#F7F3EA`, accents `#8A5A14`, Newsreader (titres) + IBM Plex Sans (textes) ; thème clair et sombre via `light-dark()` ; cibles tactiles ≥ 44 px ; tout doit tenir sur un écran de 360 px.
+- **Carte apogée** : la frise commence au millésime (ou à `debut` si le millésime est absent), montre un repère « Aujourd’hui » et les phases Trop jeune / Prêt à boire / Apogée / Déclin avec une explication texte. Aucune `dateAchat` n’est ajoutée. Les phases de largeur nulle sont masquées ; des dates manquantes ou incohérentes affichent un message de vérification au lieu du graphique.
 - Écritures : `put(col, id, data)` / `del(col, id)` (chemins relatifs à l'utilisateur), toujours via `safe()` pour afficher les erreurs.
 
 ## Comment tester une modification
