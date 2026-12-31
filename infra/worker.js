@@ -165,6 +165,54 @@ function hasUnitBottleContext(value) {
   return /\b(?:bouteille|bottle|unite|unit)\b/.test(text);
 }
 
+function nearestPriceMarkers(markers, index, length) {
+  let distance = Infinity, nearest = [];
+  for (const marker of markers) {
+    const current = marker.end <= index ? index - marker.end : marker.index >= index + length ? marker.index - index - length : 0;
+    if (current < distance) distance = current, nearest = [marker];
+    else if (current === distance) nearest.push(marker);
+  }
+  return nearest;
+}
+
+function priceFormatMarkers(value) {
+  const text = normalizePriceText(value), markers = [];
+  const volumes = /(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(cl|centilitres?|ml|millilitres?|milliliters?|l|litres?|liters?)\b/gi;
+  for (const match of text.matchAll(volumes)) {
+    const amount = Number(match[1].replace(',', '.')), unit = match[2].toLowerCase();
+    const centilitres = unit === 'ml' || unit.startsWith('millilit') ? amount / 10 : unit === 'l' || /^lit(?:re|er)/.test(unit) ? amount * 100 : amount;
+    markers.push({ index: match.index, end: match.index + match[0].length, standard: Math.abs(centilitres - 75) < 0.001 });
+  }
+  const names = /\b(?:magnums?|jeroboam|rehoboam|methusalem|salmanazar|balthazar|nebuchadnezzar|demi(?:e)?[\s-]+bouteille|half[\s-]+bottle)\b/gi;
+  for (const match of text.matchAll(names)) markers.push({ index: match.index, end: match.index + match[0].length, standard: false });
+  return markers;
+}
+
+function priceSegment(line, index, length) {
+  let start = 0, end = line.length;
+  for (const separator of [';', '•']) {
+    start = Math.max(start, line.lastIndexOf(separator, index) + 1);
+    const next = line.indexOf(separator, index + length);
+    if (next >= 0) end = Math.min(end, next);
+  }
+  return { text: line.slice(start, end), start };
+}
+
+function priceHas75clContext(line, previous, next, match, start) {
+  const index = match.index - start, length = match.text.length, segment = priceSegment(line, index, length);
+  const current = nearestPriceMarkers(priceFormatMarkers(segment.text), index - segment.start, length);
+  if (current.length) return current.every(marker => marker.standard);
+  const adjacent = [previous, next].filter(Boolean).map(priceFormatMarkers).flat();
+  return !adjacent.length || adjacent.every(marker => marker.standard);
+}
+
+function priceHasVintageContext(line, match, start, vintage) {
+  const index = match.index - start, length = match.text.length, segment = priceSegment(line, index, length);
+  const years = [...segment.text.matchAll(/(?<!\d)((?:19|20|21)\d{2})(?!\d)/g)].map(match => ({ index: match.index, end: match.index + match[0].length, value: Number(match[1]) })).filter(marker => marker.value > 1900 && marker.value < 2200);
+  if (!years.length) return true;
+  return nearestPriceMarkers(years, index - segment.start, length).every(marker => marker.value === Number(vintage));
+}
+
 function sourceHasUnitPrice(source, price, wine, names) {
   const text = normalizePriceText(source.content), matches = priceMatches(source, price);
   if (!matches.length) return false;
@@ -175,13 +223,11 @@ function sourceHasUnitPrice(source, price, wine, names) {
     const line = text.slice(start, lineEnd);
     const rawLineIndex = text.slice(0, match.index).split('\n').length - 1;
     const lineIndex = Math.max(0, lines.findIndex(entry => entry.index === rawLineIndex));
+    const previous = lines[lineIndex - 1]?.line || '', next = lines[lineIndex + 1]?.line || '';
     let unit = !hasMultiBottleContext(line);
-    if (unit && mixed) {
-      const previous = lines[lineIndex - 1]?.line || '';
-      const next = lines[lineIndex + 1]?.line || '';
-      unit = hasUnitBottleContext(line) || hasUnitBottleContext(previous) || hasUnitBottleContext(next);
-    }
-    if (!unit) return false;
+    if (unit && mixed) unit = hasUnitBottleContext(line) || hasUnitBottleContext(previous) || hasUnitBottleContext(next);
+    if (!unit || !priceHas75clContext(line, previous, next, match, start)) return false;
+    if (wine && !priceHasVintageContext(line, match, start, wine.millesime)) return false;
     if (!wine) return true;
     const context = normalizeSearchText(lines.slice(Math.max(0, lineIndex - 12), Math.min(lines.length, lineIndex + 7)).map(entry => entry.line).join('\n'));
     return (!names || names.every(word => containsWords(context, word))) && containsWords(context, String(wine.millesime)) && (COLOR_WORDS[wine.couleur] || []).some(word => containsWords(context, word));
