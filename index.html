@@ -813,6 +813,18 @@ function cleanPriceValue(value){
   const n=Number(value);
   return Number.isFinite(n)&&n>0&&n<=100000?Math.round(n*100)/100:null;
 }
+const VALUATION_MARGIN=0.25,APPROXIMATE_REMARK='Estimation approximative : cuvée non exigée. Fourchette élargie de 25 % de chaque côté ; plusieurs cuvées peuvent être mélangées.';
+function valuationRemark(value){
+  const text=typeof value==='string'?value.trim().slice(0,360):'';
+  if(text.startsWith(APPROXIMATE_REMARK))return text;
+  const extra=text.slice(0,180);
+  return [APPROXIMATE_REMARK,extra].filter(Boolean).join(' ').slice(0,360);
+}
+function approximatePrices(offers){
+  const prices=offers.map(o=>o.prix),min=Math.min(...prices),max=Math.max(...prices);
+  if(max>min*3)return null;
+  return {min:Math.max(1,Math.floor(min*(1-VALUATION_MARGIN))),max:Math.min(100000,Math.ceil(max*(1+VALUATION_MARGIN)))};
+}
 function cleanValuationProposal(d){
   const raw=d?.estimation;
   if(!raw||typeof raw!=='object'||raw.devise!=='EUR'||raw.format!=='75 cl')return null;
@@ -825,8 +837,9 @@ function cleanValuationProposal(d){
     used.add(key);offers.push({prix:price,devise:'EUR',source});
   }
   if(!offers.length)return null;
-  const prices=offers.map(o=>o.prix),sources=[...new Map(offers.map(o=>[o.source.url,o.source])).values()],hosts=new Set(sources.map(s=>new URL(s.url).hostname));
-  return {min:Math.min(...prices),max:Math.max(...prices),devise:'EUR',format:'75 cl',confiance:hosts.size>1?'moyenne':'faible',offres:offers,sources,remarque:typeof d.remarque==='string'?d.remarque.slice(0,360):''};
+  const range=approximatePrices(offers);if(!range)return null;
+  const sources=[...new Map(offers.map(o=>[o.source.url,o.source])).values()];
+  return {...range,devise:'EUR',format:'75 cl',confiance:'faible',offres:offers,sources,remarque:valuationRemark(d.remarque)};
 }
 function cleanValuationDate(value){
   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return '';
@@ -865,7 +878,7 @@ function valuationRow(w){
 }
 function valuationInfo(){
   const ws=inStock(),v=caveValuation(ws),n=ws.reduce((a,w)=>a+qty(w),0);
-  openSheet('Valeur estimée de la cave',`<p class="hint" style="margin-top:0">Fourchette indicative en euros pour des bouteilles de 75 cl, basée sur des prix affichés par des commerçants. Disponibilité, livraison et prix de revente sont à vérifier : ce n’est pas une expertise.</p><div class="valueRange"><strong>${v.wines?esc(valuationRange(v,true)):'—'}</strong><span>${v.count} bouteille${v.count>1?'s':''} estimée${v.count>1?'s':''} sur ${n}</span></div><p class="hint">Seules les bouteilles avec une estimation enregistrée sont comptées. Tes prix d’achat saisis ne sont pas utilisés. Les estimations ne se mettent pas à jour automatiquement. Pour estimer une bouteille, ouvre sa fiche puis touche « Estimer la valeur actuelle ».</p><div class="acts"><button class="btn" data-act="close">Fermer</button></div>`);
+  openSheet('Valeur estimée de la cave',`<p class="hint" style="margin-top:0">Fourchette indicative en euros pour des bouteilles de 75 cl. Les nouvelles estimations sont volontairement larges, avec une marge de 25 % de chaque côté, et peuvent couvrir plusieurs cuvées lorsque celle-ci n’est pas précisée. Disponibilité, livraison et prix de revente sont à vérifier : ce n’est pas une expertise.</p><div class="valueRange"><strong>${v.wines?esc(valuationRange(v,true)):'—'}</strong><span>${v.count} bouteille${v.count>1?'s':''} estimée${v.count>1?'s':''} sur ${n}</span></div><p class="hint">Seules les bouteilles avec une estimation enregistrée sont comptées. Tes prix d’achat saisis ne sont pas utilisés. Les estimations ne se mettent pas à jour automatiquement. Pour estimer une bouteille, ouvre sa fiche puis touche « Estimer la valeur actuelle ».</p><div class="acts"><button class="btn" data-act="close">Fermer</button></div>`);
 }
 function cleanWebProposal(d){
   const out={propositions:[],apogee:null,remarque:typeof d?.remarque==='string'?d.remarque.slice(0,400):''};
@@ -996,13 +1009,13 @@ async function webValuation(w){
   try{d=await res.json()}catch(e){throw {code:'error',message:'Réponse illisible du relais'}}
   if(!res.ok)throw {code:d?.code||'error',status:res.status,message:String(d?.message||'HTTP '+res.status).slice(0,300)};
   const cleaned=cleanValuationProposal(d);
-  if(!cleaned)throw {code:'no_proposal',message:'Aucune estimation fiable ne ressort de ces sources.'};
+  if(!cleaned)throw {code:'no_proposal',message:'Les offres sont invalides ou trop dispersées pour donner une estimation approximative.'};
   return cleaned;
 }
 function valuationHTML(w,d){
   const current=cleanStoredValuation(w.valeurEstimee);
   const offers=d.offres.slice().sort((a,b)=>a.prix-b.prix).map(o=>`<div class="valueOffer"><b>${esc(formatEuros(o.prix))}</b><span>${esc(o.source.title)}</span><a href="${esc(o.source.url)}" target="_blank" rel="noopener noreferrer">Voir l'offre</a></div>`).join('');
-  return `<p class="hint" style="margin-top:0">Prix unitaires affichés en euros pour une bouteille de 75 cl. Disponibilité et livraison sont à vérifier sur chaque source. Cette fourchette n’est ni une expertise ni un prix de revente garanti.</p>${current?`<p class="hint">Estimation actuelle : ${esc(valuationRange(current))} du ${esc(current.date.split('-').reverse().join('/'))}.</p>`:''}<div class="valueRange"><strong>${esc(valuationRange(d))}</strong><span>75 cl · confiance ${esc(d.confiance)} · ${d.sources.length} source${d.sources.length>1?'s':''}</span></div>${d.remarque?`<p class="warn">${esc(d.remarque)}</p>`:''}<div>${offers}</div><p class="hint">Rien n’est enregistré tant que tu ne touches pas « Enregistrer l’estimation ».</p><div class="acts"><button class="btn pri" data-act="applyValue" data-id="${esc(w.id)}">Enregistrer l'estimation</button><button class="btn" data-act="close">Annuler</button></div>`;
+  return `<p class="hint" style="margin-top:0">Fourchette arrondie avec une marge de 25 % de chaque côté. Les offres ci-dessous sont les prix affichés ayant servi de base ; disponibilité et livraison sont à vérifier.</p>${current?`<p class="hint">Estimation actuelle : ${esc(valuationRange(current))} du ${esc(current.date.split('-').reverse().join('/'))}.</p>`:''}<div class="valueRange"><strong>${esc(valuationRange(d,true))}</strong><span>75 cl · estimation large · confiance ${esc(d.confiance)} · ${d.sources.length} source${d.sources.length>1?'s':''}</span></div>${d.remarque?`<p class="warn">${esc(d.remarque)}</p>`:''}<p class="hint">Offres ayant servi de base :</p><div>${offers}</div><p class="hint">Rien n’est enregistré tant que tu ne touches pas « Enregistrer l’estimation ».</p><div class="acts"><button class="btn pri" data-act="applyValue" data-id="${esc(w.id)}">Enregistrer l'estimation</button><button class="btn" data-act="close">Annuler</button></div>`;
 }
 async function estimateValue(id,button){
   const w=S.wines[id],out=$('#dOut');if(!w||!out)return;
