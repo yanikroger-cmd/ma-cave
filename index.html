@@ -249,6 +249,34 @@ nav .add svg{width:28px;height:28px}
 .apogeePhase>small .dot{width:6px;height:6px;background:var(--phase)}
 .apogeeNote{margin:12px 2px 0;color:var(--mute);font-size:12px;line-height:1.4}
 @media(max-width:370px){.apogeeCard{padding:12px}.apogeePhase{padding:8px}.apogeePhase.current{padding:7px}.apogeePhaseTitle strong{font-size:13px}.apogeeTrack>span{font-size:10px}}
+.serviceCard{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px;margin:14px 0}
+.serviceCard h3{font-size:24px;margin-bottom:6px}
+.serviceRow{display:flex;align-items:center;gap:12px;padding:10px 0}
+.serviceRow+.serviceRow{border-top:1px solid var(--line)}
+.serviceIcon{width:32px;height:40px;flex:none;display:grid;place-items:center;color:var(--service)}
+.serviceIcon svg{width:26px;height:34px}
+.serviceRow small{display:block;color:var(--mute);font-size:14px}
+.serviceRow b{display:block;color:var(--service);font-size:17px;overflow-wrap:anywhere}
+.serviceRow.temperature b{color:var(--ink)}
+.serviceButton{width:100%;margin-top:10px;background:var(--service);border-color:var(--service);color:var(--on-wine)}
+.serviceSubtitle{margin:-8px 0 14px;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.serviceVerdict{padding:16px;border:1px solid var(--service);border-radius:12px;background:color-mix(in srgb,var(--service) 12%,transparent);margin-bottom:18px}
+.serviceVerdict strong{display:block;color:var(--service);font:500 25px/1.1 "Newsreader",Georgia,serif}
+.serviceVerdict p{margin:8px 0 0;color:var(--ink);font-size:16px;line-height:1.4}
+.serviceHeading{font-size:21px;margin:18px 0 6px;color:var(--gold-ink)}
+.serviceText{margin:0;color:var(--mute);font-size:16px;line-height:1.45}
+.serviceSteps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:14px}
+.serviceSteps li{display:flex;align-items:flex-start;gap:12px}
+.serviceSteps li>span{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--service);color:var(--on-wine);font-size:14px;font-weight:700}
+.serviceSteps p{margin:2px 0 0;font-size:16px;line-height:1.4}
+.serviceDefinitions{display:grid;gap:8px;margin:10px 0 0}
+.serviceDefinition{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:14px}
+.serviceDefinition dt{color:var(--service);font-weight:700}
+.serviceDefinition dd{margin:0;color:var(--mute)}
+.serviceWarning{--warning:light-dark(#8F4A2A,#F0A58C);margin:18px 0 10px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--warning) 35%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--warning) 12%,transparent);color:var(--warning);font-size:14px;font-weight:600;line-height:1.4}
+.serviceSources{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;color:var(--mute);font-size:13px}
+.serviceSources a{display:inline-flex;align-items:center;min-height:44px;color:var(--wine);text-underline-offset:2px;overflow-wrap:anywhere}
+@media(max-width:370px){.serviceCard{padding:12px}.serviceVerdict{padding:13px}.serviceVerdict strong{font-size:23px}.serviceDefinition{grid-template-columns:80px minmax(0,1fr);font-size:13px}}
 .kv{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 10px;font-size:15px;margin:12px 0}
 .kv dt{color:var(--mute)}.kv dd{margin:0}
 .busy{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mute);padding:8px 0}
@@ -528,17 +556,78 @@ function apogeeCard(w){
   return head+track+legend+'<p class="apogeeNote">Fenêtre indicative : l’état réel dépend aussi de la conservation et de tes goûts.</p></section>';
 }
 
+const SERVICE_GRAPES={
+  powerful:['cabernet sauvignon','syrah','shiraz','nebbiolo','tannat','petite syrah','monastrell','mourvedre'],
+  light:['pinot noir','gamay','zweigelt','schiava'],
+  medium:['merlot','cabernet franc','grenache','malbec','barbera','dolcetto','tempranillo']
+};
+const SERVICE_SOURCES=[
+  {label:'Wine Folly — temps de carafage',url:'https://winefolly.com/tips/decanting-times-a-handy-guide-for-best-practices/'},
+  {label:'Invintory — guide du collectionneur',url:'https://invintory.com/blog/how-to-decant-wine-collectors-guide/'}
+];
+const SERVICE_THERMOMETER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 14.5V5a3 3 0 0 1 6 0v9.5a5 5 0 1 1-6 0Z"/><path d="M12 8v9"/><circle cx="12" cy="18" r="1"/></svg>';
+const SERVICE_CARAFE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3h6M10 3v6l-4 5v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-6l-4-5V3"/><path d="M7 15h10"/></svg>';
+function serviceNormalize(value){
+  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+}
+function serviceHasGrape(text,grape){
+  return (' '+serviceNormalize(text)+' ').includes(' '+serviceNormalize(grape)+' ');
+}
+function serviceStyle(w){
+  const grapes=Array.isArray(w.cepages)?w.cepages:[w.cepages||''],text=grapes.join(' ');
+  if(SERVICE_GRAPES.powerful.some(g=>serviceHasGrape(text,g)))return 'powerful';
+  if(SERVICE_GRAPES.light.some(g=>serviceHasGrape(text,g)))return 'light';
+  if(SERVICE_GRAPES.medium.some(g=>serviceHasGrape(text,g)))return 'medium';
+  return 'unknown';
+}
+function serviceGuide(w){
+  const color=serviceNormalize(w.couleur),vintage=apogeeYear(w.millesime),age=vintage?Y-vintage:null,style=serviceStyle(w);
+  const redDefinitions=[['Aérer','= laisser le vin respirer au contact de l’air.'],['Tannins','= sensation de séchage dans la bouche.']];
+  const fallback={
+    level:'taste',tone:'apogee',title:'À goûter d’abord',short:'À goûter d’abord',
+    summary:'Je n’ai pas assez d’informations pour proposer une durée fiable.',
+    why:'La couleur, les cépages et l’âge aident à conseiller, mais ta première gorgée reste le meilleur repère.',
+    steps:['Goûte une petite gorgée à l’ouverture.','Si le vin semble fermé, attends 15 minutes dans le verre.','Si tu utilises une carafe, goûte toutes les 20 à 30 minutes.'],
+    definitions:[]
+  };
+  if(stat(w)==='passe')return {...fallback,tone:'vite',title:'À goûter d’abord',short:'À goûter avec prudence',summary:'La fenêtre de garde conseillée est dépassée.',why:'Une carafe ne rajeunit pas un vin et ne corrige pas un vin défectueux.',steps:['Goûte une petite gorgée avant de servir.','Si le vin est encore agréable, sers-le sans attendre.','N’essaie pas de le rattraper avec une carafe.']};
+  if(color==='effervescent')return {...fallback,level:'no',tone:'wine',title:'Pas de carafe nécessaire',short:'Pas de carafe · bulles préservées',summary:'Une carafe ferait perdre des bulles et de la fraîcheur à ce vin.',why:'Les vins effervescents sont surtout appréciés pour leur mousse et leur fraîcheur.',steps:['Sers-le bien frais.','Ouvre-le au dernier moment.','Utilise un verre à vin ou une flûte propre.']};
+  if(['blanc','rose','liquoreux'].includes(color))return {...fallback,level:'no',tone:'pret',title:'Pas de carafe par défaut',short:'Pas de carafe par défaut',summary:color==='liquoreux'?'Ce vin doux se déguste surtout pour ses arômes délicats.':'Ce vin se déguste surtout pour sa fraîcheur et ses arômes délicats.',why:'Une carafe n’est généralement pas utile et peut faire perdre de la fraîcheur.',steps:['Sers-le à la température indiquée.','Goûte dès le service.','Si le nez est discret, laisse-le 15 minutes dans le verre avant de conclure.']};
+  if(color!=='rouge')return fallback;
+  if(age!==null&&age>=10)return {...fallback,short:'Vin âgé · goûte d’abord',summary:'Un vin âgé peut être fragile et avoir un dépôt.',why:'La carafe sert surtout à séparer le dépôt. Une longue aération peut faire perdre des arômes délicats.',steps:['Goûte dès l’ouverture.','S’il y a un dépôt, verse doucement juste avant de servir.','Ne laisse pas le vin longtemps à l’air.'],definitions:[['Dépôt','= petit sédiment naturel au fond de certaines vieilles bouteilles.']]};
+  if(age===null||age<0||style==='unknown')return {...fallback,short:'Sans durée automatique',definitions:redDefinitions};
+  if(style==='powerful'&&age<=5)return {...fallback,level:'yes',tone:'pret',title:'Carafe conseillée',short:'Conseillée · 60–120 min',summary:'Ce rouge jeune et puissant peut devenir plus souple avec l’air.',why:'L’air aide les arômes à s’ouvrir et adoucit la sensation de séchage en bouche.',steps:['Goûte une petite gorgée à l’ouverture.','Si le vin est encore fermé, verse-le dans une carafe.','Prévois 60 à 120 min. Goûte toutes les 20 à 30 min et arrête quand il te plaît.'],definitions:redDefinitions};
+  if(style==='powerful')return {...fallback,short:'Peut-être · 30–60 min',summary:'Ce rouge structuré peut gagner à être aéré, mais ce n’est pas obligatoire.',why:'Avec le temps, les tannins peuvent déjà s’être assouplis. La première gorgée aide à décider.',steps:['Goûte d’abord.','Si la bouche sèche ou si le vin semble fermé, prévois 30 à 60 min.','Goûte toutes les 20 minutes et arrête quand le vin te plaît.'],definitions:redDefinitions};
+  if(style==='light')return {...fallback,short:'Peut-être · 20–30 min',summary:'Un rouge léger est souvent délicat : une longue carafe peut lui faire perdre ses arômes.',why:'Une courte aération peut suffire si le vin semble fermé à l’ouverture.',steps:['Goûte dès l’ouverture.','S’il est fermé, attends 20 à 30 min dans le verre ou en carafe.','Arrête dès que les arômes te plaisent.'],definitions:redDefinitions};
+  return {...fallback,short:'Peut-être · 30–60 min',summary:'Ce rouge peut gagner à être aéré, mais la première gorgée décide.',why:'Une aération modérée peut ouvrir les arômes et adoucir les tannins.',steps:['Goûte d’abord.','Si le vin est fermé ou si la bouche sèche, prévois 30 à 60 min.','Goûte toutes les 20 minutes et arrête quand le vin te plaît.'],definitions:redDefinitions};
+}
+function serviceColor(advice){
+  return advice.tone==='wine'?'var(--wine)':(STAT[advice.tone]||STAT.inconnu)[1];
+}
+function serviceCard(w){
+  const a=serviceGuide(w),color=serviceColor(a);
+  return `<section class="serviceCard" aria-label="Comment servir ce vin ?" style="--service:${color}"><h3>Comment servir ce vin ?</h3><div class="serviceRow temperature"><span class="serviceIcon">${SERVICE_THERMOMETER}</span><div><small>Température</small><b>${esc(w.temperature||'Non renseignée')}</b></div></div><div class="serviceRow"><span class="serviceIcon">${SERVICE_CARAFE}</span><div><small>Carafe</small><b>${esc(a.short)}</b></div></div><button type="button" class="btn serviceButton" data-act="serviceAdvice" data-id="${esc(w.id)}">Voir le conseil</button></section>`;
+}
+function serviceAdvice(id){
+  const w=S.wines[id];if(!w)return;
+  const a=serviceGuide(w),color=serviceColor(a);
+  const subtitle=[w.nom||'Sans nom',colOf(w)[0],w.millesime].filter(Boolean).join(' · ');
+  const definitions=a.definitions.length?`<h3 class="serviceHeading">Les mots simples</h3><dl class="serviceDefinitions" style="--service:${color}">${a.definitions.map(d=>`<div class="serviceDefinition"><dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd></div>`).join('')}</dl>`:'';
+  const sources=SERVICE_SOURCES.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a>`).join('');
+  openSheet('Conseil de service',`<p class="serviceSubtitle">${esc(subtitle)}</p><div class="serviceVerdict ${a.level}" style="--service:${color}"><strong>${esc(a.title)}</strong><p>${esc(a.summary)}</p></div><h3 class="serviceHeading">Pourquoi ?</h3><p class="serviceText">${esc(a.why)}</p><h3 class="serviceHeading">Quoi faire ?</h3><ol class="serviceSteps" style="--service:${color}">${a.steps.map((s,i)=>`<li><span aria-hidden="true">${i+1}</span><p>${esc(s)}</p></li>`).join('')}</ol>${definitions}<p class="serviceWarning">Une carafe ne corrige pas un vin défectueux. En cas de doute, arrête et goûte.</p><div class="serviceSources"><span>Sources :</span>${sources}</div>`);
+}
+
 function detail(id){
   const w=S.wines[id];if(!w)return;
   const sl=(w.slots||[]).slice().sort();
   openSheet(w.nom||'Sans nom',`
     <div class="photo">${w.photo?`<img src="${esc(w.photo)}" alt="Étiquette">`:''}<div><p style="margin:0 0 8px">${sub(w)}</p></div></div>
     ${apogeeCard(w)}
+    ${serviceCard(w)}
     <dl class="kv">
       <dt>Couleur</dt><dd>${esc(colOf(w)[0])}</dd>
       ${w.region||w.pays?`<dt>Région</dt><dd>${esc([w.region,w.pays].filter(Boolean).join(', '))}</dd>`:''}
       ${(w.cepages||[]).length?`<dt>Cépages</dt><dd>${esc(w.cepages.join(', '))}</dd>`:''}
-      ${w.temperature?`<dt>Service</dt><dd>${esc(w.temperature)}</dd>`:''}
       ${w.prix?`<dt>Prix d'achat</dt><dd>${esc(w.prix)} €</dd>`:''}
       <dt>Emplacements</dt><dd>${sl.length?sl.map(k=>esc(slotName(k))).join(', '):'—'}${+w.loose?` + ${esc(w.loose)} hors casier`:''}</dd>
       ${w.aromes?`<dt>Au nez, en bouche</dt><dd>${esc(w.aromes)}</dd>`:''}
@@ -1023,6 +1112,7 @@ document.addEventListener('click',async e=>{
   else if(a==='freeSlots'){S.caveF='';go('cave')}
   else if(a==='close')closeSheet();
   else if(a==='edit')editor(id);
+  else if(a==='serviceAdvice')serviceAdvice(id);
   else if(a==='enrichWeb')await enrichWeb(id,t);
   else if(a==='applyWeb')await applyWeb(id);
   else if(a==='settings')settings();
